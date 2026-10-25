@@ -369,6 +369,7 @@ void OpenVoxTunerAudioProcessorEditor::loadSlot (const ABState& slot)
     setChoice ("latency_mode",             (float) latencyModeChoice / 3.0f);
     setChoice ("editor_measures",          (float) (saved.editorMeasures - 1) / 31.0f);
     setChoice ("voice_type",               (float) saved.voiceType / 5.0f);
+    setChoice ("voice_type_mode",          (float) saved.voiceTypeMode / 2.0f);
     // Nine divisions, so the choice index scales by 8 on the normalised axis.
     setChoice ("delay_division",           (float) saved.delayDivision / 8.0f);
     // Continuous-style morph params (key_source / companion_group are

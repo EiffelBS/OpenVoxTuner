@@ -235,6 +235,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout (bool 
                       , std::make_unique<juce::AudioParameterChoice> (
                             "voice_type", "Voice Type",
                             juce::StringArray { "Universal", "Bass", "Baritone", "Tenor", "Alto", "Soprano" }, 0)
+                      // Voice Type Mode: who owns the register. Off = the manual choice only;
+                      // Suggest measures the tessitura and shows the detected register without
+                      // touching voice_type; Auto applies a stable, confident estimate (the
+                      // measurement is authoritative while Auto is on, same policy as key
+                      // detection). Default Off: existing sessions keep their exact behaviour.
+                      , std::make_unique<juce::AudioParameterChoice> (
+                            "voice_type_mode", "Voice Type Mode",
+                            juce::StringArray { "Off", "Suggest", "Auto" }, 0)
                       , std::make_unique<juce::AudioParameterBool> (
                             juce::ParameterID { "noise_gate_enable", 1 }, "Noise Gate", false)
                       , std::make_unique<juce::AudioParameterFloat> (

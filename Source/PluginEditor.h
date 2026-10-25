@@ -88,6 +88,14 @@ public:
     juce::Label   voiceTypeLabel;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> voiceTypeAttachment;
 
+    // === Voice Type Mode === decides who owns the register (Off / Suggest / Auto), plus the badge that shows
+    // the tessitura the plug-in measured. The mode combo is localised like Formant Strategy; the badge text is
+    // rebuilt by updateTessitureBadge() from the snapshot the processor publishes, never read from the audio thread.
+    juce::ComboBox voiceTypeModeBox;
+    juce::Label   voiceTypeModeLabel;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> voiceTypeModeAttachment;
+    juce::Label   tessitureBadge;
+
     // === Formant Strategy === (combo box selecting Current / P0 / P1 / P2)
     juce::ComboBox formantStrategyBox;
     juce::Label   formantStrategyLabel;
@@ -155,6 +163,21 @@ private:
      *  kEffectsColW = 82 px cell floor, so no label ever clips; keeping the measurement live is what lets a future
      *  rename change the frame width instead of silently truncating a word. */
     int reverbHeaderNeed (const juce::String& text) const;
+
+    /** Width the Voice Type Mode column needs, measured in the CURRENT language: the widest of its three names
+     *  drawn in ebs::fontComboBox(), plus that combo's arrow well and outline. The Correction frame's open width
+     *  is built from this measurement, so a longer translation widens the zone instead of truncating a word - the
+     *  same rule as reverbHeaderNeed above, for the same reason: JUCE clips a combo item, it never wraps it. */
+    int modeColumnNeed() const;
+
+    /** Rebuilds the tessitura badge ("Detected: Baritone") from the snapshot the processor publishes and sets its
+     *  visibility, shown only while a Voice Type Mode is active. Called by the editor timer (30 Hz) and after every
+     *  language switch, so the string always belongs to the current locale. */
+    void updateTessitureBadge();
+
+    /** The Voice Type combo width: long enough for the longest localised register name - each carries its own note
+     *  range in the label, e.g. "Baryton (La2-La4)" - plus the arrow well. Fits all six shipped locales at 130 px. */
+    static constexpr int kVoiceComboW = 130;
 
     /** The Harmony frame's width in each fold state, built from the zone policy in
      *  ui/OVTHarmonyLayout.h plus the frame's own chrome (chevron strip, padding, title spine):

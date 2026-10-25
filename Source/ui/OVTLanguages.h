@@ -298,6 +298,15 @@ namespace ovt
         static const char* kVoiceTypeRangeFormat = "voice_type.range_format"; // "Bass (%s-%s)"
         static const char* kTooltipVoiceType     = "tooltip.voice_type";
 
+        // Voice Type Mode keys (who owns the register: manual choice, suggestion, automatic)
+        static const char* kLabelVoiceTypeMode      = "label.voice_type_mode";
+        static const char* kTooltipVoiceTypeMode    = "tooltip.voice_type_mode";
+        static const char* kVoiceTypeModeOff        = "voice_type_mode.off";
+        static const char* kVoiceTypeModeSuggest    = "voice_type_mode.suggest";
+        static const char* kVoiceTypeModeAuto       = "voice_type_mode.auto";
+        // Badge beside the Voice Type combo: "Detected: <register>". %s is a voice type label.
+        static const char* kVoiceTypeDetectedFormat = "voice_type.detected_format";
+
         // Formant Strategy keys
         static const char* kLabelFormantStrategy   = "label.formant_strategy";
         static const char* kTooltipFormantStrategy  = "tooltip.formant_strategy";
@@ -708,6 +717,12 @@ namespace ovt
             { kVoiceTypeLabel,        "Voice Type" },
             { kVoiceTypeRangeFormat,  "%s (%s-%s)" },
             { kTooltipVoiceType,       "Narrows the pitch detection to one voice type. Universal (default) suits every voice. Bass / Baritone / Tenor / Alto / Soprano make the detection more accurate on that register. The De-Esser also works higher or lower to match the voice." },
+            { kLabelVoiceTypeMode,      "Voice Type Mode" },
+            { kTooltipVoiceTypeMode,    "Who owns the Voice Type register.\n  Off      - You set it by hand, nothing is measured.\n  Suggest  - The sung range is measured and the register that fits is shown; you accept it by hand.\n  Auto     - The measured register is applied once it stays stable, and widens back when the voice leaves its range. While Auto is on, the measurement decides." },
+            { kVoiceTypeModeOff,        "Off" },
+            { kVoiceTypeModeSuggest,    "Suggest" },
+            { kVoiceTypeModeAuto,       "Auto" },
+            { kVoiceTypeDetectedFormat, "Detected: %s" },
             { kLabelFormantStrategy,  "Formant Strategy" },
             { kTooltipFormantStrategy,  "How much the correction reshapes the voice's tone.\n  Subtle   - Barely touches the tone, the most natural.\n  Balanced - Keeps the tone clear and natural.\n  Marked   - Shapes the tone more, the correction is more audible.\n  Reactive - Follows vibrato and small pitch movements faster.\n  Precise  - Only shifts the tone, without colouring it." },
             { kFormantStrategySubtle,   "Subtle" },
@@ -1103,6 +1118,12 @@ namespace ovt
             { kVoiceTypeLabel,        "Type de voix" },
             { kVoiceTypeRangeFormat,  "%s (%s-%s)" },
             { kTooltipVoiceType,       "Restreint la détection de hauteur à un type de voix. Universel (par défaut) convient à toutes les voix. Basse / Baryton / Ténor / Alto / Soprano rendent la détection plus juste sur ce registre. Le désesseur travaille aussi plus haut ou plus bas selon la voix." },
+            { kLabelVoiceTypeMode,      "Mode de voix" },
+            { kTooltipVoiceTypeMode,    "Qui possède le registre de voix.\n  Off      - Vous le réglez à la main, rien n'est mesuré.\n  Suggest  - L'étendue chantée est mesurée ; le registre adapté s'affiche et vous l'acceptez à la main.\n  Auto     - Le registre mesuré s'applique dès qu'il reste stable, et il s'élargit de nouveau quand la voix sort de sa plage. Tant que Auto est actif, la mesure décide." },
+            { kVoiceTypeModeOff,        "Off" },
+            { kVoiceTypeModeSuggest,    "Suggestion" },
+            { kVoiceTypeModeAuto,       "Auto" },
+            { kVoiceTypeDetectedFormat, "Détecté : %s" },
             { kLabelFormantStrategy,  "Strategie Formant" },
             { kTooltipFormantStrategy,  "Ce que la correction fait au timbre de la voix.\n  Subtle   - Touche à peine le timbre, le plus naturel.\n  Balanced - Garde un timbre clair et naturel.\n  Marked   - Modifie davantage le timbre, la correction s'entend plus.\n  Reactive - Suit plus vite le vibrato et les petites variations de hauteur.\n  Precise  - Décale seulement le timbre, sans coloration." },
             { kFormantStrategySubtle,   "Subtil" },
@@ -1498,6 +1519,12 @@ namespace ovt
             { kVoiceTypeLabel,        "Stimmtyp" },
             { kVoiceTypeRangeFormat,  "%s (%s-%s)" },
             { kTooltipVoiceType,       "Beschraenkt die Tonhohenerkennung auf eine Stimmlage. Universal (Standard) passt zu jeder Stimme. Bass / Bariton / Tenor / Alt / Sopran machen die Erkennung in diesem Register genauer. Der De-Esser arbeitet entsprechend hoeher oder tiefer." },
+            { kLabelVoiceTypeMode,      "Stimmtyp-Modus" },
+            { kTooltipVoiceTypeMode,    "Wer den Stimmtyp festlegt.\n  Off      - Sie stellen ihn manuell ein, es wird nichts gemessen.\n  Suggest  - Die gesungene Lage wird gemessen und der passende Stimmtyp angezeigt; Sie uebernehmen ihn manuell.\n  Auto     - Der gemessene Stimmtyp wird angewendet, sobald er stabil bleibt, und erweitert sich wieder, wenn die Stimme seine Lage verlaesst. Wahrend Auto aktiv ist, entscheidet die Messung." },
+            { kVoiceTypeModeOff,        "Aus" },
+            { kVoiceTypeModeSuggest,    "Vorschlag" },
+            { kVoiceTypeModeAuto,       "Auto" },
+            { kVoiceTypeDetectedFormat, "Erkannt: %s" },
             { kLabelFormantStrategy,  "Formant-Strategie" },
             { kTooltipFormantStrategy,  "Wie stark die Korrektur den Klang der Stimme veraendert.\n  Subtle   - Aendert den Klang kaum, am natuerlichsten.\n  Balanced - Haelt den Klang klar und natuerlich.\n  Marked   - Veraendert den Klang staerker, die Korrektur ist deutlicher zu hoeren.\n  Reactive - Folgt Vibrato und kleinen Tonhoehenbewegungen schneller.\n  Precise  - Verschiebt nur den Klang, ohne ihn zu faerben." },
             { kFormantStrategySubtle,   "Subtil" },
@@ -1892,6 +1919,12 @@ namespace ovt
             { kVoiceTypeLabel,        "Tipo de voz" },
             { kVoiceTypeRangeFormat,  "%s (%s-%s)" },
             { kTooltipVoiceType,       "Restringe la deteccion de tono a un tipo de voz. Universal (por defecto) sirve para cualquier voz. Bajo / Baritono / Tenor / Alto / Soprano hacen la deteccion mas precisa en ese registro. El dessersor tambien trabaja mas alto o mas bajo segun la voz." },
+            { kLabelVoiceTypeMode,      "Modo de voz" },
+            { kTooltipVoiceTypeMode,    "Quien decide el registro de voz.\n  Off      - Usted lo ajusta a mano, no se mide nada.\n  Suggest  - Se mide la extension cantada y se muestra el registro que encaja; usted lo acepta a mano.\n  Auto     - El registro medido se aplica cuando se mantiene estable, y se vuelve a ampliar cuando la voz sale de su rango. Mientras Auto esta activo, decide la medicion." },
+            { kVoiceTypeModeOff,        "Off" },
+            { kVoiceTypeModeSuggest,    "Sugerencia" },
+            { kVoiceTypeModeAuto,       "Auto" },
+            { kVoiceTypeDetectedFormat, "Detectado: %s" },
             { kLabelFormantStrategy,  "Estrategia Formante" },
             { kTooltipFormantStrategy,  "Cuanto modifica la correccion el timbre de la voz.\n  Subtle   - Apenas toca el timbre, el mas natural.\n  Balanced - Mantiene un timbre claro y natural.\n  Marked   - Modifica mas el timbre, la correccion se oye mas.\n  Reactive - Sigue el vibrato y los pequenos cambios de tono mas rapido.\n  Precise  - Solo desplaza el timbre, sin colorarlo." },
             { kFormantStrategySubtle,   "Sutil" },
@@ -2286,6 +2319,12 @@ namespace ovt
             { kVoiceTypeLabel,        "声種" },
             { kVoiceTypeRangeFormat,  "%s (%s-%s)" },
             { kTooltipVoiceType,       "ピッチ検出を対象の声域に絞ります。ユニバーサル（既定）はすべての声に対応します。バス／バリトン／テノール／アルト／ソプラノを選ぶと、その声域での検出が正確になります。デエッサーも声に合わせて高い／低い帯域で動きます。" },
+            { kLabelVoiceTypeMode,      "声種モード" },
+            { kTooltipVoiceTypeMode,    "声種を誰が決めるか。\n  Off      - 手動で選びます。測定は行いません。\n  Suggest  - 歌われる音域を測り、最適な声種を表示します。採用は手動です。\n  Auto     - 安定して測られた声種を適用し、声が範囲を外れると再び広げます。Auto が有効な間は測定が優先されます。" },
+            { kVoiceTypeModeOff,        "オフ" },
+            { kVoiceTypeModeSuggest,    "提案" },
+            { kVoiceTypeModeAuto,       "自動" },
+            { kVoiceTypeDetectedFormat, "検出: %s" },
             { kLabelFormantStrategy,  "フォルマント戦略" },
             { kTooltipFormantStrategy,  "補正が声の音色を変える強さ。\n  Subtle   - 音色をほとんど変えず、最も自然です。\n  Balanced - 音色を明るく自然に保ちます。\n  Marked   - 音色をかなり変え、補正の効果が目立ちます。\n  Reactive - ビブラートや小さな音程変化をより速く追従します。\n  Precise  - 音色だけをずらし、濁りを加えません。" },
             { kFormantStrategySubtle,   "微か" },
@@ -2682,6 +2721,12 @@ namespace ovt
             { kVoiceTypeLabel,        "声乐类型" },
             { kVoiceTypeRangeFormat,  "%s (%s-%s)" },
             { kTooltipVoiceType,       "将音高检测限制到某一种声部。通用(默认)适合所有嗓音。选择低音/男中音/男高音/女低音/女高音，可让该声部的检测更准确。齿音消除器也会随之在更高或更低的频段工作。" },
+            { kLabelVoiceTypeMode,      "声部模式" },
+            { kTooltipVoiceTypeMode,    "由谁决定声部。\n  Off      - 手动选择，不做测量。\n  Suggest  - 测量歌唱音域并显示合适的声部，采用由你手动完成。\n  Auto     - 测得稳定的声部会被应用，嗓音超出范围时会重新放宽。Auto 开启期间以测量为准。" },
+            { kVoiceTypeModeOff,        "关闭" },
+            { kVoiceTypeModeSuggest,    "建议" },
+            { kVoiceTypeModeAuto,       "自动" },
+            { kVoiceTypeDetectedFormat, "检测: %s" },
             { kLabelFormantStrategy,  "共振峰策略" },
             { kTooltipFormantStrategy,  "校正对嗓音音色的改变程度。\n  Subtle   - 几乎不改变音色，最自然。\n  Balanced - 保持音色清晰自然。\n  Marked   - 改变音色更多，校正效果更明显。\n  Reactive - 更快跟随颤音和细微的音高变化。\n  Precise  - 只移动音色，不增添染色。" },
             { kFormantStrategySubtle,   "微妙" },

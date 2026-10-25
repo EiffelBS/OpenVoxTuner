@@ -156,6 +156,7 @@ void OpenVoxTunerAudioProcessor::getStateInformation (juce::MemoryBlock& destDat
             slotXml->setAttribute ("customNotes", notes);
         }
         slotXml->setAttribute ("voiceType",        ms.voiceType);
+        slotXml->setAttribute ("voiceTypeMode",    ms.voiceTypeMode);
         slotXml->setAttribute ("latencyMode",      ms.latencyMode);
         slotXml->setAttribute ("editorMeasures",   ms.editorMeasures);
         slotXml->setAttribute ("formantEnable",    ms.formantEnable);
@@ -322,6 +323,9 @@ void OpenVoxTunerAudioProcessor::setStateInformation (const void* data, int size
                 ms.customNote[i] = notes[i] == '1';
         }
             ms.voiceType          = slotXml->getIntAttribute ("voiceType", 0);
+            // Slots saved before Voice Type Mode existed have no attribute: Off is the behaviour
+            // they had (the register was purely manual), so loading them changes nothing.
+            ms.voiceTypeMode      = slotXml->getIntAttribute ("voiceTypeMode", 0);
             ms.latencyMode        = slotXml->getIntAttribute ("latencyMode", 1);
             // Legacy 12 ms "Low Latency" slot -> Fast: the mode is no longer in
             // the menu (see setStateInformation for the same migration).

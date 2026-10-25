@@ -19,6 +19,7 @@
 #include "dsp/AudioCurveImporterTest.cpp"
 #include "dsp/VibratoTest.cpp"
 #include "dsp/KeyDetectorTest.cpp"
+#include "dsp/TessitureEstimatorTest.cpp"
 #include "dsp/KeyBridgeTest.cpp"
 #include "dsp/SidechainBusLayoutTest.cpp"
 #include "dsp/SpeedFloorTest.cpp"

@@ -95,7 +95,7 @@ OpenVoxTuner is distributed as GitHub Releases for each version:
 - **Speed & Amount** — retarget envelope + dry/wet blend for natural or robotic response
 - **Humanize** — add subtle random variation for a more natural sound (0-50 cents)
 - **Vibrato Preserve** — retain the singer's natural vibrato through correction (0-100%)
-- **Voice Type** — constrains pitch detection range (Universal, Bass, Baritone, Tenor, Alto, Soprano)
+- **Voice Type** — constrains pitch detection range (Universal, Bass, Baritone, Tenor, Alto, Soprano); an optional mode measures the singer's tessitura and suggests the register that fits it, or applies it for you
 - **Latency Mode** — Direct Monitoring, Low Latency, Quality, Safe
 
 ### Key Detection

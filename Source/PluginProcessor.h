@@ -35,6 +35,7 @@
 #include "dsp/AttackAwareEnv.h"
 #include "dsp/BlockAwareOnePole.h"
 #include "dsp/KeyDetector.h"
+#include "dsp/TessitureEstimator.h"
 #include "dsp/KeyBridge.h"
 #include "dsp/SidechainBusLayout.h"
 #include "dsp/FormantPreserver.h"
@@ -478,6 +479,14 @@ public:
     /// True if the plugin is reading tempo from an ARA musical context.
     bool hasAraTempo() const { return hasAraTempoFlag.load (std::memory_order_acquire); }
 
+    // --- Voice Type auto-detection snapshot (UI thread) ---
+    /** The register that fits the measured tessitura right now, for the suggestion badge:
+     *  a voice_type index 1..5, or -1 when there is no usable opinion yet. Read from an
+     *  atomic written by the audio thread, so it is safe in timerCallback. */
+    int getTessitureSuggestion() const { return tessitureSuggestion.load (std::memory_order_acquire); }
+    /** Confidence of that suggestion in [0,1] (0 = no measurement yet). */
+    float getTessitureConfidence() const { return tessitureConfidence.load (std::memory_order_acquire); }
+
 private:
     // === User parameters (JUCE parameter tree) ===
     // Uses AudioProcessorValueTreeState to expose parameters
@@ -598,11 +607,16 @@ private:
     // Voice Type parameter (0=Universal, 1=Bass, 2=Baritone, 3=Tenor, 4=Alto, 5=Soprano).
     std::atomic<float>* voiceTypeParam = nullptr;
 
+    // Voice Type Mode parameter (0=Off, 1=Suggest, 2=Auto): who owns the register.
+    std::atomic<float>* voiceTypeModeParam = nullptr;
+
     // Voice Type frequency ranges (Hz). Index matches voice_type parameter:
     // 0=Universal(30-1000), 1=Bass(82.41-329.63), 2=Baritone(110-440),
-    // 3=Tenor(130.81-523.25), 4=Alto(174.61-698.46), 5=Soprano(261.63-1046.50)
-    static constexpr std::array<float, 6> voiceTypeMinHz = {30.0f, 82.41f, 110.0f, 130.81f, 174.61f, 261.63f};
-    static constexpr std::array<float, 6> voiceTypeMaxHz = {1000.0f, 329.63f, 440.0f, 523.25f, 698.46f, 1046.50f};
+    // 3=Tenor(130.81-523.25), 4=Alto(174.61-698.46), 5=Soprano(261.63-1046.50).
+    // THE TABLE LIVES IN TessitureEstimator, so the detector limits and what the
+    // tessitura is scored against can never drift apart.
+    static constexpr std::array<float, 6> voiceTypeMinHz = ovtdsp::TessitureEstimator::kRegisterMinHz;
+    static constexpr std::array<float, 6> voiceTypeMaxHz = ovtdsp::TessitureEstimator::kRegisterMaxHz;
     int lastVoiceType = 0;
 
     // === DSP Modules (Phase 1 + 4) ===
@@ -838,6 +852,9 @@ private:
     static constexpr int kPendingNone = -999;
     std::atomic<int> pendingDetectedKey { kPendingNone };
     std::atomic<int> pendingDetectedScale { kPendingNone };
+    // Deferred voice_type apply from the tessitura estimate (Auto mode). Same reason as
+    // above: setValueNotifyingHost() on the audio thread can deadlock some hosts.
+    std::atomic<int> pendingVoiceType { kPendingNone };
 
     // Time signature state (for Curve Editor ruler).
     std::atomic<int> currentTimeSigNumerator { 4 };
@@ -1036,6 +1053,33 @@ private:
     // the sidechain bus to estimate the key/scale independently of the voice.
     ovtdsp::KeyDetector sidechainKeyDetector;
 
+    // === VOICE TYPE AUTO (measured tessitura -> register) ===
+    // Measures the singable range from the F0 stream and answers which Voice Type register
+    // fits it (see TessitureEstimator.h for the rules). lastAutoVoiceType caches what Auto
+    // last applied, so an unchanged estimate never re-writes the parameter.
+    ovtdsp::TessitureEstimator tessitureEstimator;
+    int lastAutoVoiceType = -1;
+
+    // A dedicated YIN instance pinned to the Universal band (30-1000 Hz), fed on the analysis
+    // hop. WHY it must be a separate instance: applying a narrow register clamps the LIVE
+    // detector's maximum lag, so once Auto has narrowed the range, the live detector cannot
+    // report any evidence outside its own band and widening would be invisible. This instance
+    // keeps the whole voice visible to the estimator; it only runs while a mode is active.
+    std::unique_ptr<ovtdsp::YinPitchDetector> tessitureDetector;
+    float tessitureWidePitch = 0.0f;      // last wide-band analysis result (audio thread only)
+    bool  tessitureAnalysisFresh = false; // true on the block that ran a full wide analysis
+
+    // Independent hop gate for the wide measurement, so its CPU cost is bounded the same way
+    // the live detector's is. A full FIFO window (~93 ms of voice) analysed every ~23 ms:
+    // YIN's cost grows with maxTau x window, and the Universal band needs the widest lag.
+    static constexpr int tessitureAnalysisHopSamples = 1024;
+    int  tessitureSamplesSinceAnalysis = 0;
+    juce::HeapBlock<float> tessitureLinearBuffer; // pre-allocated in prepareToPlay, no per-block alloc
+
+    // UI snapshot: written by the audio thread, read by the editor timer at 30 Hz.
+    std::atomic<int>   tessitureSuggestion { -1 };
+    std::atomic<float> tessitureConfidence { 0.0f };
+
     // Debug: remember previous bypass state to log changes
     std::atomic<int> prevBypassState { 0 };
     // Debug: test grain parameter
@@ -1207,6 +1251,16 @@ private:
     // parameters, but only when they actually change (avoids spamming host
     // automation every block). Used by the Auto and Companion sources.
     void applyDetectedKey (int musicalKey, int scaleIdx);
+
+    // Applies a register chosen by the tessitura measurement to voice_type, only when it
+    // actually differs from the live parameter value (no host automation churn). The write
+    // is deferred to the UI thread through pendingVoiceType.
+    void applyDetectedVoiceType (int registerIndex);
+
+    // Runs the wide-band YIN measurement on the analysis hop, feeding the tessitura estimator.
+    // Reads the FIFO that computeInputPitch has already filled for this block; sets
+    // tessitureWidePitch + tessitureAnalysisFresh when a full window was analysed.
+    void updateTessitureEvidence (int numSamples);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OpenVoxTunerAudioProcessor)   
 };

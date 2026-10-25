@@ -1515,6 +1515,44 @@ void OpenVoxTunerAudioProcessorEditor::createScaleAndAdvancedControls()
     // Register the label so refreshLabels() updates it on language switch.
     translatableLabels.push_back ({ &voiceTypeLabel, ovt::Keys::kVoiceTypeLabel });
 
+    // === Voice Type Mode combo (Advanced area, row 2 right column) ===
+    // Who owns the register: Off keeps the choice in the singer's hands and measures nothing, Suggest shows what
+    // the measured tessitura fits, Auto applies it once the estimate stays stable. Same style as every dropdown;
+    // its items are localised (rebuilt by refreshLabels) like Formant Strategy.
+    voiceTypeModeBox.addItemList ({ ovt::tr (ovt::Keys::kVoiceTypeModeOff),
+                                    ovt::tr (ovt::Keys::kVoiceTypeModeSuggest),
+                                    ovt::tr (ovt::Keys::kVoiceTypeModeAuto) }, 1);
+    voiceTypeModeBox.setSelectedItemIndex (0, juce::dontSendNotification);
+    voiceTypeModeBox.setColour (juce::ComboBox::backgroundColourId, ebs::bgDark());
+    voiceTypeModeBox.setColour (juce::ComboBox::textColourId, ebs::text());
+    voiceTypeModeBox.setColour (juce::ComboBox::outlineColourId, ebs::accentSoft());
+    voiceTypeModeBox.setColour (juce::ComboBox::arrowColourId, ebs::accent());
+    voiceTypeModeBox.setColour (juce::PopupMenu::backgroundColourId, ebs::bgDark());
+    voiceTypeModeBox.setColour (juce::PopupMenu::textColourId, ebs::text());
+    voiceTypeModeBox.setTooltip (ovt::tr (ovt::Keys::kTooltipVoiceTypeMode));
+    voiceTypeModeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (
+        processorRef.getParameters(), "voice_type_mode", voiceTypeModeBox);
+    addAndMakeVisible (voiceTypeModeBox);
+
+    voiceTypeModeLabel.setText (ovt::tr (ovt::Keys::kLabelVoiceTypeMode), juce::dontSendNotification);
+    voiceTypeModeLabel.setJustificationType (juce::Justification::left);
+    voiceTypeModeLabel.setColour (juce::Label::textColourId, ebs::textDim());
+    voiceTypeModeLabel.setFont (ovt::fontLegendHint());
+    voiceTypeModeLabel.setTooltip (ovt::tr (ovt::Keys::kTooltipVoiceTypeMode));
+    addAndMakeVisible (voiceTypeModeLabel);
+
+    translatableLabels.push_back ({ &voiceTypeModeLabel, ovt::Keys::kLabelVoiceTypeMode });
+
+    // === Tessitura badge (the strip under Voice Type) ===
+    // Reports the measurement in words - "Detected: Baritone" - and nothing else. It is not a control: a suggestion
+    // is accepted with the Voice Type combo, so this label never moves a parameter; it is repainted from the
+    // snapshot the processor publishes on its UI atomics, only inside timerCallback().
+    tessitureBadge.setJustificationType (juce::Justification::centredLeft);
+    tessitureBadge.setColour (juce::Label::textColourId, ebs::accent());
+    tessitureBadge.setFont (ovt::fontLegendHint());
+    tessitureBadge.setTooltip (ovt::tr (ovt::Keys::kTooltipVoiceTypeMode));
+    addAndMakeVisible (tessitureBadge);
+
     // === Formant Strategy combo (Advanced area, row 3) ===
     // Selects the formant-preservation method. Each strategy has a distinct
     // character; the tooltip below summarises them in plain language.
@@ -2244,6 +2282,9 @@ void OpenVoxTunerAudioProcessorEditor::createCorrectionModeControls()
                                 static_cast<juce::Component*> (&humanizeLabel),
                                 static_cast<juce::Component*> (&voiceTypeBox),
                                 static_cast<juce::Component*> (&voiceTypeLabel),
+                                static_cast<juce::Component*> (&voiceTypeModeBox),
+                                static_cast<juce::Component*> (&voiceTypeModeLabel),
+                                static_cast<juce::Component*> (&tessitureBadge),
                                 static_cast<juce::Component*> (&formantStrategyBox),
                                 static_cast<juce::Component*> (&formantStrategyLabel) })
         correctionFrame.addAndMakeVisible (c);
@@ -2890,6 +2931,32 @@ void OpenVoxTunerAudioProcessorEditor::parentHierarchyChanged()
     }
 }
 
+// The badge line, rebuilt from the snapshot the processor publishes. Nothing here measures: the audio thread writes
+// an int into an atomic and this reads it. The register name is taken from the Voice Type combo's own item text, so
+// the badge always reads exactly as the menu does in the current language; the sentence around it comes from that
+// locale's format string. Visibility follows the mode: Off means nothing is being measured, so nothing is claimed.
+void OpenVoxTunerAudioProcessorEditor::updateTessitureBadge()
+{
+    auto* modeParam = processorRef.getParameters().getRawParameterValue ("voice_type_mode");
+    const bool modeActive = modeParam != nullptr && juce::roundToInt (modeParam->load()) > 0;
+
+    const int suggestion = modeActive ? processorRef.getTessitureSuggestion() : -1;
+    if (suggestion < 0)
+    {
+        if (tessitureBadge.isVisible())
+            tessitureBadge.setVisible (false);
+        return;
+    }
+
+    const juce::String registerName = voiceTypeBox.getItemText (suggestion + 1);  // combo ids are 1-based
+    const juce::String line = juce::String::formatted (ovt::tr (ovt::Keys::kVoiceTypeDetectedFormat),
+                                                       registerName.getCharPointer());
+    if (tessitureBadge.getText() != line)
+        tessitureBadge.setText (line, juce::dontSendNotification);
+    if (! tessitureBadge.isVisible())
+        tessitureBadge.setVisible (true);
+}
+
 void OpenVoxTunerAudioProcessorEditor::timerCallback()
 {
     // If the editor is being destroyed, do nothing.  A MessageQueue
@@ -2910,6 +2977,10 @@ void OpenVoxTunerAudioProcessorEditor::timerCallback()
         outputMeter.setGainReduction (meterState.grDb);
     if (meterState.trimDb != outputMeter.getTrim())
         outputMeter.setTrim (meterState.trimDb);
+
+    // The tessitura badge reads its estimate from the same atomic snapshot at this same 30 Hz, and sets its text
+    // only when the suggestion moved - a stable singer repaints nothing, exactly like the meter above.
+    updateTessitureBadge();
 
     // The activity dots: one peak per signal path, read from the processor's own snapshot at
     // this same 30 Hz. Each dot is fed every tick and repaints only when the disc it draws

@@ -54,6 +54,7 @@ namespace ovtdsp
         int latencyMode = 2;
         int editorMeasures = 4;
         int voiceType = 0; // 0=Universal, 1=Bass, 2=Baritone, 3=Tenor, 4=Alto, 5=Soprano
+        int voiceTypeMode = 0; // 0=Off, 1=Suggest, 2=Auto (who owns the register)
 
         // Boolean parameters (step at 50%)
         bool formantEnable = false;
@@ -139,6 +140,7 @@ namespace ovtdsp
         if (auto* p = params.getParameter ("latency_mode"))             s.latencyMode = (int) std::round (p->getValue() * 3.0f);
         if (auto* p = params.getParameter ("editor_measures"))          s.editorMeasures = (int) std::round (p->getValue() * 31.0f) + 1;
         if (auto* p = params.getParameter ("voice_type"))               s.voiceType = (int) std::round (p->getValue() * 5.0f);
+        if (auto* p = params.getParameter ("voice_type_mode"))          s.voiceTypeMode = (int) std::round (p->getValue() * 2.0f);
 
         // Booleans
         if (auto* p = params.getParameter ("formant_enable"))      s.formantEnable = p->getValue() > 0.5f;
@@ -187,7 +189,7 @@ namespace ovtdsp
                         "key_source", "companion_group", "key_detect",
                         "noise_gate_threshold", "key", "scale", "harmony_type",
                         "harmony_tone", "harmony_shifted_voices", "latency_mode",
-                        "editor_measures", "voice_type", "formant_enable", "bypass", "harmony_enable",
+                        "editor_measures", "voice_type", "voice_type_mode", "formant_enable", "bypass", "harmony_enable",
                         "harmony_use_voice", "harmony_follow_lead", "harmony_attack", "harmony_gain_match",
                         "lead_reverb_enable", "harmony_reverb_enable",
                         "lead_room_send", "lead_hall_send",
@@ -298,6 +300,7 @@ namespace ovtdsp
         setParam ("latency_mode",           lerpOrStep ((float) source.latencyMode / 3.0f, (float) target.latencyMode / 3.0f, t));
         setParam ("editor_measures",        lerpOrStep ((float) (source.editorMeasures - 1) / 31.0f, (float) (target.editorMeasures - 1) / 31.0f, t));
         setParam ("voice_type",             lerpOrStep ((float) source.voiceType / 5.0f, (float) target.voiceType / 5.0f, t));
+        setParam ("voice_type_mode",        lerpOrStep ((float) source.voiceTypeMode / 2.0f, (float) target.voiceTypeMode / 2.0f, t));
         setParam ("delay_division",         lerpOrStep ((float) source.delayDivision / 8.0f, (float) target.delayDivision / 8.0f, t));
 
         // Boolean parameters (step at 50%)

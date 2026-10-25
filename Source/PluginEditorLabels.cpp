@@ -74,6 +74,21 @@ void OpenVoxTunerAudioProcessorEditor::refreshLabels()
             voiceTypeBox.setSelectedItemIndex (juce::jmin (currentVoiceType, 5), juce::dontSendNotification);
     }
 
+    // Update Voice Type Mode items (3). The names are kept short in every locale on purpose: the column width is
+    // measured by modeColumnNeed() when the frame states its width, so a name that grows widens the advanced zone
+    // rather than clipping inside the combo.
+    {
+        const char* voiceTypeModeKeys[] = {
+            ovt::Keys::kVoiceTypeModeOff, ovt::Keys::kVoiceTypeModeSuggest, ovt::Keys::kVoiceTypeModeAuto
+        };
+        const int currentMode = voiceTypeModeBox.getSelectedItemIndex();
+        voiceTypeModeBox.clear (juce::dontSendNotification);
+        for (int i = 0; i < 3; ++i)
+            voiceTypeModeBox.addItem (ovt::tr (voiceTypeModeKeys[i]), i + 1);
+        if (currentMode >= 0)
+            voiceTypeModeBox.setSelectedItemIndex (juce::jmin (currentMode, 2), juce::dontSendNotification);
+    }
+
     // Update "Use Voice" switch caption
     useVoiceLabel.setText (ovt::tr (ovt::Keys::kLabelUseVoice), juce::dontSendNotification);
 
@@ -101,6 +116,9 @@ void OpenVoxTunerAudioProcessorEditor::refreshLabels()
     voiceTypeLabel.setTooltip (ovt::tr (ovt::Keys::kTooltipVoiceType));
     formantStrategyBox.setTooltip (ovt::tr (ovt::Keys::kTooltipFormantStrategy));
     formantStrategyLabel.setTooltip (ovt::tr (ovt::Keys::kLabelFormantStrategy));
+    voiceTypeModeBox.setTooltip (ovt::tr (ovt::Keys::kTooltipVoiceTypeMode));
+    voiceTypeModeLabel.setTooltip (ovt::tr (ovt::Keys::kTooltipVoiceTypeMode));
+    tessitureBadge.setTooltip (ovt::tr (ovt::Keys::kTooltipVoiceTypeMode));
     harmonyFollowLeadButton.setTooltip (ovt::tr (ovt::Keys::kTooltipHarmonyFollow));
     harmonyGainMatchButton.setTooltip (ovt::tr (ovt::Keys::kTooltipHarmonyGainMatch));
     updateButton.setTooltip (ovt::tr(ovt::Keys::kTooltipCheckUpdates));
@@ -202,6 +220,10 @@ void OpenVoxTunerAudioProcessorEditor::refreshLabels()
     // Refresh curve editor embedded labels
     if (curveEditor != nullptr)
         curveEditor->refreshTranslations();
+
+    // The badge is rebuilt from the format string of THIS language, over the register names just re-localised
+    // above: a stale "Detected: Baritone" in English under a Japanese interface is what this call prevents.
+    updateTessitureBadge();
 
     // Re-run the layout so width-dependent labels (e.g. the "Measures" control)
     // are re-sized to the new language text instead of staying clipped at the

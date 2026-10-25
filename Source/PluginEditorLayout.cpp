@@ -25,6 +25,19 @@ int OpenVoxTunerAudioProcessorEditor::reverbHeaderNeed (const juce::String& text
     return 18 + ebs::fontToggleButton().getStringWidth (text) + 2;
 }
 
+// How much width the Voice Type Mode column needs, measured in the language currently loaded. One Combo is drawn
+// as its item text plus an arrow well inside the same box (about 20 px of chrome), and +4 keeps the last glyph off
+// the outline; that floor - the English "Suggest" at the combo font size - stops a language with shorter names from
+// shrinking the column under what English already needs. Measuring rather than hard-coding is what lets one layout
+// carry EN "Off/Suggest/Auto", FR "Off/Suggestion/Auto", DE "Aus/Vorschlag/Auto", ES "Sugerencia" and JA/ZH two-glyph names.
+int OpenVoxTunerAudioProcessorEditor::modeColumnNeed() const
+{
+    int w = 0;
+    for (const char* key : { ovt::Keys::kVoiceTypeModeOff, ovt::Keys::kVoiceTypeModeSuggest, ovt::Keys::kVoiceTypeModeAuto })
+        w = juce::jmax (w, ebs::fontComboBox().getStringWidth (ovt::tr (key)));
+    return juce::jmax (58, w + 20 + 4);
+}
+
 // The Harmony frame's chrome: the chevron strip on its right edge, its own interior padding on both
 // sides and its title spine on the left. One expression, so the three width helpers below differ
 // only in the ZONES they carry.
@@ -92,8 +105,13 @@ void OpenVoxTunerAudioProcessorEditor::updateBottomBandWidths()
     // Correction re-states its width when the advanced zone opens. The width comes from
     // the content, so the closed block is never squeezed and an open block never shrinks:
     // a squeezed block is exactly why the advanced row looked like it never opened.
+    // The open zone asks for what its rows hold: the Voice Type column at its measured width, plus the mode
+    // column measured IN THIS LANGUAGE. kAdvancedW is the room the rows needed before a mode selector existed;
+    // the addition is what keeps a long German or Spanish mode name off the combo's clip, exactly as the Reverb
+    // frame's room names do above.
+    const int advOpenW = kAdvancedW + modeColumnNeed();
     bottomBand.setFrameWidths (&correctionFrame,
-                             corrClosedW + (correctionFrame.expanded() ? kAdvancedW : 0),
+                             corrClosedW + (correctionFrame.expanded() ? advOpenW : 0),
                              corrClosedW, false);
     // Effects: its width IS the cell count, so it is fixed in both directions.
     bottomBand.setFrameWidths (&effectsFrame, effectW, effectW, false);
@@ -315,6 +333,10 @@ void OpenVoxTunerAudioProcessorEditor::resized()
     humanizeLabel.setVisible (correctionOpen);
     voiceTypeBox.setVisible (correctionOpen);
     voiceTypeLabel.setVisible (correctionOpen);
+    // The mode selector and the badge belong to the same zone as Voice Type, so they fold with it.
+    voiceTypeModeBox.setVisible (correctionOpen);
+    voiceTypeModeLabel.setVisible (correctionOpen);
+    tessitureBadge.setVisible (correctionOpen);
     formantStrategyBox.setVisible (correctionOpen);
     formantStrategyLabel.setVisible (correctionOpen);
 
@@ -398,20 +420,35 @@ void OpenVoxTunerAudioProcessorEditor::resized()
         // out so the two visible knobs (Vibrato, Humanize) take the
         // full advanced area in a 1x2 column.
 
-        // Row 2: Voice Type label + combo. Narrower combos centered in the
-        // advanced area so they stay away from the main (Speed/Amount) block.
-        const int comboW  = 130;   // narrower than full area width (180)
-        const int comboL  = (int)((advancedArea.getWidth() - comboW) / 2); // centered
-        advancedArea.removeFromLeft (comboL);
-        voiceTypeLabel.setBounds (advancedArea.removeFromTop (advLabelH));
-        voiceTypeBox.setBounds (advancedArea.removeFromTop (22).withWidth (comboW));
-        // Adjust remaining area width to keep row 3 aligned.
-        advancedArea.removeFromLeft (advancedArea.getWidth() - comboW - comboL);
-        advancedArea.removeFromTop (advGapY);
+        // Row 2: Voice Type and its mode, side by side. Row 3 is the tessitura badge on its own strip,
+        // row 4 keeps Formant Strategy. Both widths are measurements: kVoiceComboW is what the longest
+        // localised register name needs, modeColumnNeed() is the widest mode name in this language, and
+        // updateBottomBandWidths widens the zone by that measurement - so a long translation moves the frame
+        // edge instead of clipping a word inside the combo.
+        const int comboH = 22;   // every advanced combo row keeps the height it had before
+        const int modeW  = modeColumnNeed();
+        const int row2W  = kVoiceComboW + advGapX + modeW;
+        const int colL   = (int)((advancedArea.getWidth() - row2W) / 2); // centered, as every advanced row
+        advancedArea.removeFromLeft (colL);
+        auto vtCell   = advancedArea.removeFromLeft (kVoiceComboW);
+        advancedArea.removeFromLeft (advGapX);
+        auto modeCell = advancedArea.removeFromLeft (modeW);
 
-        // Row 3: Formant Strategy label + combo.
-        formantStrategyLabel.setBounds (advancedArea.removeFromTop (advLabelH));
-        formantStrategyBox.setBounds (advancedArea.removeFromTop (22).withWidth (comboW));
+        voiceTypeLabel.setBounds (vtCell.removeFromTop (advLabelH));
+        voiceTypeModeLabel.setBounds (modeCell.removeFromTop (advLabelH));
+        voiceTypeBox.setBounds (vtCell.removeFromTop (comboH));
+        voiceTypeModeBox.setBounds (modeCell.removeFromTop (comboH));
+
+        // The suggestion gets a full-width line of its own: "Detected: Baritone" is readable in every locale, and
+        // the strip is empty while nothing has been measured, which is what Off and silence look like.
+        advancedArea.removeFromTop (advGapY);
+        tessitureBadge.setBounds (advancedArea.removeFromTop (advLabelH));
+
+        // Row 4: Formant Strategy label + combo, in the Voice Type column so both rows stay aligned.
+        advancedArea.removeFromTop (advGapY);
+        auto formCell = advancedArea.removeFromLeft (kVoiceComboW);
+        formantStrategyLabel.setBounds (formCell.removeFromTop (advLabelH));
+        formantStrategyBox.setBounds (formCell.removeFromTop (comboH));
     }
     else
     {
@@ -430,6 +467,10 @@ void OpenVoxTunerAudioProcessorEditor::resized()
         // Formant Strategy is hidden when Advanced is collapsed
         formantStrategyBox.setBounds (0, 0, 0, 0);
         formantStrategyLabel.setBounds (0, 0, 0, 0);
+        // The mode selector and the badge are in the same zone, so they fold with it.
+        voiceTypeModeBox.setBounds (0, 0, 0, 0);
+        voiceTypeModeLabel.setBounds (0, 0, 0, 0);
+        tessitureBadge.setBounds (0, 0, 0, 0);
     }
 
     // --- Block 4 : Effects - an ebs::ExpansibleFrame of two columns, growing by column ---

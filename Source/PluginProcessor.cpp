@@ -332,6 +332,7 @@ OpenVoxTunerAudioProcessor::OpenVoxTunerAudioProcessor()
     editorPlayheadLoopParam = parameters.getRawParameterValue ("editor_playhead_loop");
     detectorParam = parameters.getRawParameterValue ("pitch_detector");
     voiceTypeParam = parameters.getRawParameterValue ("voice_type");
+    voiceTypeModeParam = parameters.getRawParameterValue ("voice_type_mode");
     leadReverbEnableParam = parameters.getRawParameterValue ("lead_reverb_enable");
     harmonyReverbEnableParam = parameters.getRawParameterValue ("harmony_reverb_enable");
     leadRoomSendParam = parameters.getRawParameterValue ("lead_room_send");
@@ -825,6 +826,23 @@ void OpenVoxTunerAudioProcessor::prepareToPlay (double sampleRate, int samplesPe
     sidechainFifoFillCount = 0;
     sidechainSamplesSinceLastAnalysis = 0;
     sidechainLinearBuffer.allocate (analysisWindow, true);
+
+    // The tessitura measurement needs the WHOLE 30-1000 Hz band visible at all times, because the
+    // register Auto applies clamps the live detector's range (see updateTessitureEvidence). So this
+    // instance is pinned to Universal and runs only while a Voice Type Mode is active.
+    if (tessitureDetector == nullptr)
+        tessitureDetector = std::make_unique<ovtdsp::YinPitchDetector>();
+    tessitureDetector->setFrequencyRange (voiceTypeMinHz[0], voiceTypeMaxHz[0]);
+    tessitureDetector->prepare (sampleRate / 4.0, samplesPerBlock);
+    tessitureLinearBuffer.allocate (analysisWindow / 4, true);
+    tessitureWidePitch = 0.0f;
+    tessitureAnalysisFresh = false;
+    tessitureSamplesSinceAnalysis = 0;
+    tessitureEstimator.reset();
+    tessitureEstimator.setWindowSeconds (6.0f);
+    lastAutoVoiceType = -1;
+    tessitureSuggestion.store (-1);
+    tessitureConfidence.store (0.0f);
 
     // Reset the latency-mode cache so applyLatencyMode() ALWAYS re-runs
     // setLatencySamples() on this prepareToPlay(), even if the user has
@@ -2170,6 +2188,68 @@ OpenVoxTunerAudioProcessor::ProcessBlockStage OpenVoxTunerAudioProcessor::proces
         // key_detect off (or ARA bound) -> the user drives key/scale directly.
     }
 
+    // === Voice Type Mode: Off / Suggest / Auto ===
+    // The register is measured from a YIN instance pinned to Universal, so the answer can never be
+    // clamped by the range it is answering for. Frames are fed on the analysis hop and only when
+    // there really is a voice (the amplitude gate + YIN finding a pitch), because silence is not
+    // evidence of any tessitura. Suggest publishes the opinion to the UI badge and changes nothing;
+    // Auto applies it once the estimate is stable AND confident, and stays authoritative while it is
+    // enabled - the same policy as key detection (turn Auto off to keep a manual register).
+    if (voiceTypeModeParam != nullptr)
+    {
+        const int mode = juce::jlimit (0, 2, static_cast<int> (std::round (voiceTypeModeParam->load())));
+
+        if (mode == 0)
+        {
+            // Off: the user owns voice_type. Drop any pending apply, stop publishing, and clear the
+            // cache so switching a mode back on re-converges from scratch instead of inheriting an
+            // opinion measured for someone else's voice.
+            tessitureAnalysisFresh = false;
+            tessitureSamplesSinceAnalysis = 0;
+            lastAutoVoiceType = -1;
+            pendingVoiceType.store (kPendingNone);
+            if (tessitureSuggestion.load() != -1)
+                tessitureSuggestion.store (-1);
+            tessitureConfidence.store (0.0f);
+
+            // Off means the user owns voice_type, so nothing measured while Auto ran may survive it: resetting
+            // the edges makes Suggest/Auto re-converge from live audio, and keeps an opinion measured for a
+            // previous singer from being applied to the next one.
+            tessitureEstimator.reset();
+        }
+        else
+        {
+            // computeInputPitch has already pushed this block into the analysis FIFO above, so the
+            // wide measurement sees the newest audio.
+            updateTessitureEvidence (buffer.getNumSamples());
+
+            if (tessitureAnalysisFresh)
+            {
+                tessitureAnalysisFresh = false;
+                const float hopDur = static_cast<float> (tessitureAnalysisHopSamples) / currentSampleRate;
+
+                // Only a voiced frame is evidence. The gate is the amplitude hysteresis used for
+                // pitch detection, and a YIN result of 0 means no pitch was found: feeding 0 would
+                // do nothing (unvoiced frames are ignored by the estimator) but counting them would
+                // make the voiced-time gate count silence as singing.
+                if (harmonyInputGateOpen && tessitureWidePitch > 0.0f)
+                    tessitureEstimator.addDetection (tessitureWidePitch, 1.0f, hopDur);
+
+                int reg = -1; float conf = 0.0f;
+                const bool stableAndConfident = tessitureEstimator.getEstimate (reg, conf);
+
+                // Publish the snapshot for the editor badge on every analysed frame: Suggest shows
+                // the live opinion even while it is not confident enough to act, and Universal is a
+                // valid answer so the badge keeps measuring under Auto too.
+                tessitureSuggestion.store (tessitureEstimator.peekSuggestion());
+                tessitureConfidence.store (conf);
+
+                if (mode == 2 && stableAndConfident)
+                    applyDetectedVoiceType (reg);
+            }
+        }
+    }
+
     // Debug: detect bypass param changes and log once when it changes
     if (bypassParam)
     {
@@ -3274,6 +3354,14 @@ void OpenVoxTunerAudioProcessor::flushPendingParameterChanges()
             p->setValueNotifyingHost (p->convertTo0to1 (static_cast<double> (scale)));
     }
 
+    // Deferred Voice Type apply from the tessitura measurement (Auto mode).
+    const int voiceType = pendingVoiceType.exchange (kPendingNone);
+    if (voiceType != kPendingNone)
+    {
+        if (auto* p = parameters.getParameter ("voice_type"))
+            p->setValueNotifyingHost (p->convertTo0to1 (static_cast<double> (voiceType)));
+    }
+
     // Deferred debug grain parameter reset (audio thread requested, UI thread applies).
     if (pendingDbgGrainReset.exchange (false))
     {
@@ -3981,6 +4069,69 @@ void OpenVoxTunerAudioProcessor::applyDetectedKey (int musicalKey, int scaleIdx)
     // (Cubase, Live VST3) when combined with ARA locks or heavy UI activity.
     pendingDetectedKey.store (musicalKey);
     pendingDetectedScale.store (scaleIdx);
+}
+
+// === Voice Type auto-detection: apply + wide-band measurement ===
+void OpenVoxTunerAudioProcessor::applyDetectedVoiceType (int registerIndex)
+{
+    registerIndex = juce::jlimit (0, 5, registerIndex);
+
+    // Same authority rule as key detection: while Voice Type Mode is Auto, the measured tessitura
+    // owns voice_type, so a manual change by the user is re-asserted on the next stable estimate.
+    // Comparing against the LIVE parameter value (not a cache) means an unchanged state never
+    // writes, so there is no host automation churn every block.
+    int cur = -1;
+    if (auto* vtP = parameters.getParameter ("voice_type"))
+        cur = juce::roundToInt (vtP->convertFrom0to1 (vtP->getValue()));
+    if (registerIndex == cur)
+        return; // unchanged -> no host automation churn
+
+    lastAutoVoiceType = registerIndex;
+
+    // Defer the parameter write to the UI thread, exactly like applyDetectedKey does:
+    // setValueNotifyingHost() from the audio thread can deadlock Cubase / Live VST3.
+    pendingVoiceType.store (registerIndex);
+}
+
+void OpenVoxTunerAudioProcessor::updateTessitureEvidence (int numSamples)
+{
+    tessitureAnalysisFresh = false;
+
+    if (tessitureDetector == nullptr || currentSampleRate <= 0.0
+        || tessitureLinearBuffer.getData() == nullptr
+        || fifoFillCount < analysisWindow)
+        return;
+
+    // Its own hop gate, independent of the live detector: the wide window is analysed on a
+    // slower cadence because YIN's cost grows with maxTau x window and this instance must keep
+    // the full 30-1000 Hz band visible.
+    tessitureSamplesSinceAnalysis += numSamples;
+    if (tessitureSamplesSinceAnalysis < tessitureAnalysisHopSamples)
+        return;
+    tessitureSamplesSinceAnalysis = 0;
+
+    // Decimate by 4 with the same 4-sample moving average as computeInputPitch, reading the
+    // WHOLE FIFO window: at analysisWindow/4 decimated samples the Universal band's max lag
+    // (367) is fully covered. The write head marks the oldest sample of a full FIFO.
+    constexpr int decimation = 4;
+    const int decimatedWindow = analysisWindow / decimation;
+    const float* fifo = analysisFifo.getReadPointer (0);
+    float* linear = tessitureLinearBuffer.getData();
+
+    int idx = fifoWriteIndex % analysisWindow;
+    for (int i = 0; i < decimatedWindow; ++i)
+    {
+        float sum = 0.0f;
+        for (int j = 0; j < decimation; ++j)
+        {
+            sum += fifo[idx];
+            idx = (idx + 1) % analysisWindow;
+        }
+        linear[i] = sum / static_cast<float> (decimation);
+    }
+
+    tessitureWidePitch = tessitureDetector->detectPitch (linear, decimatedWindow);
+    tessitureAnalysisFresh = true;
 }
 
 float OpenVoxTunerAudioProcessor::computeInputPitch (const juce::AudioBuffer<float>& buffer)
