@@ -41,6 +41,7 @@
 #include "ui/PitchCurveEditorTest.cpp"
 #include "ui/HarmonyLayoutTest.cpp"
 #include "ui/EffectsCellLayoutTest.cpp"
+#include "ui/VoiceTypeModeLayoutTest.cpp"
 #include "ui/ScaleKeyboardComponentTest.cpp"
 #include "ui/LookAndFeelToggleTest.cpp"
 #include "ui/TranslationCompletenessTest.cpp"

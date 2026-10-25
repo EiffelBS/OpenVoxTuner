@@ -426,6 +426,8 @@ void OpenVoxTunerAudioProcessorEditor::resized()
         // updateBottomBandWidths widens the zone by that measurement - so a long translation moves the frame
         // edge instead of clipping a word inside the combo.
         const int comboH = 22;   // every advanced combo row keeps the height it had before
+        const int advX0 = advancedArea.getX();      // recorded before the columns are carved out, so a later
+        const int advW0 = advancedArea.getWidth();  // full-width row can span the whole zone again
         const int modeW  = modeColumnNeed();
         const int row2W  = kVoiceComboW + advGapX + modeW;
         const int colL   = (int)((advancedArea.getWidth() - row2W) / 2); // centered, as every advanced row
@@ -439,10 +441,14 @@ void OpenVoxTunerAudioProcessorEditor::resized()
         voiceTypeBox.setBounds (vtCell.removeFromTop (comboH));
         voiceTypeModeBox.setBounds (modeCell.removeFromTop (comboH));
 
-        // The suggestion gets a full-width line of its own: "Detected: Baritone" is readable in every locale, and
-        // the strip is empty while nothing has been measured, which is what Off and silence look like.
+        // The suggestion gets a line of its own: the detected register is the widest string this block writes, and
+        // in ES / JA / ZH it is wider than what the two columns leave over - so the strip spans the whole zone from
+        // the recorded left edge to the right edge. It stays empty while nothing has been measured, which is what
+        // Off and silence look like.
         advancedArea.removeFromTop (advGapY);
-        tessitureBadge.setBounds (advancedArea.removeFromTop (advLabelH));
+        const int badgeRowY = advancedArea.getY();   // the strip row, as the sequential layout carved it
+        advancedArea.removeFromTop (advLabelH);      // consume the strip so Formant Strategy keeps its slot
+        tessitureBadge.setBounds (advX0, badgeRowY, advW0, advLabelH);
 
         // Row 4: Formant Strategy label + combo, in the Voice Type column so both rows stay aligned.
         advancedArea.removeFromTop (advGapY);
