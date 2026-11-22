@@ -250,8 +250,6 @@ target_sources(OpenVoxTuner PRIVATE
     Source/dsp/RetargetEnvelope.h
     Source/dsp/FormantPreserver.cpp
     Source/dsp/FormantPreserver.h
-    Source/dsp/LpcFormantPreserver.cpp
-    Source/dsp/LpcFormantPreserver.h
     Source/dsp/PitchCurve.cpp
     Source/dsp/PitchCurve.h
     Source/dsp/MidiImporter.cpp
@@ -504,7 +502,6 @@ target_sources(OpenVoxTunerTests PRIVATE
     Source/dsp/ScaleQuantizer.cpp
     Source/dsp/RetargetEnvelope.cpp
     Source/dsp/FormantPreserver.cpp
-    Source/dsp/LpcFormantPreserver.cpp
     Source/dsp/PitchCurve.cpp
     Source/dsp/MidiImporter.cpp
     # Audio import (the tests generate WAVs, decode them and check the detected
@@ -548,26 +545,6 @@ target_compile_definitions(OpenVoxTunerTests PRIVATE NOMINMAX
     # MorphCoverageTest reads the parameter declarations out of the processor source, so the
     # tests target has to know where that source lives.
     OVT_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Source")
-
-# === LPC formant framing benchmark (console app) ===
-# tools/bench_formant_lsd.cpp — log-spectral distortion (LSD) of the LPC
-# cross-synthesis on synthetic vowels at r = 0.5/1.5/2.0, across DAW block
-# sizes 64..1024, plus the CPU cost per audio second. Runs in CI next to the
-# unit tests (see .github/workflows/ci.yml, test job).
-juce_add_console_app(bench_formant_lsd
-    PRODUCT_NAME "bench_formant_lsd"
-    VERSION 0.1.0)
-
-target_sources(bench_formant_lsd PRIVATE
-    tools/bench_formant_lsd.cpp
-    Source/dsp/LpcFormantPreserver.cpp
-)
-target_link_libraries(bench_formant_lsd PRIVATE
-    juce::juce_audio_basics
-    juce::juce_audio_processors
-    juce::juce_data_structures
-    juce::juce_events
-)
 
 # === De-Esser placement benchmark (console app) ===
 # tools/bench_deesser_placement.cpp — compares the shipped order (de-esser before

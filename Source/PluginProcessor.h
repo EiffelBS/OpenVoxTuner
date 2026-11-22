@@ -39,7 +39,6 @@
 #include "dsp/KeyBridge.h"
 #include "dsp/SidechainBusLayout.h"
 #include "dsp/FormantPreserver.h"
-#include "dsp/LpcFormantPreserver.h"
 #include "ovtchord/ovtchord.h"
 
 /**
@@ -639,10 +638,6 @@ private:
     ovtdsp::NoiseGate                           noiseGate;
     ovtdsp::FormantPreserver                    formantPreserver;
     ovtdsp::FormantPreserver                    formantPreserverHarmony;
-    // LPC cross-synthesis formant preservation (P1 = C0, P2 = C1Hybrid).
-    // One instance for the lead voice (the per-harmony array is declared
-    // further below, after maxShiftedVoices, which it is sized by).
-    ovtdsp::LpcFormantPreserver                 lpcFormantPreserverLead;
     ovtdsp::UpwardCompressor                    upwardComp;
 
     std::unique_ptr<ovtdsp::RetargetEnvelope>  retargetEnvelope;
@@ -884,7 +879,6 @@ private:
     juce::AudioBuffer<float> harmonyBuffer; // stereo buffer for mixing
     juce::AudioBuffer<float> synthWorkBuffer; // preallocated synth harmony render buffer
     juce::AudioBuffer<float> shiftedVoiceGainRamps; // reusable gain ramps for shifted-voice mixing
-    juce::AudioBuffer<float> leadReferenceBuffer; // pre-shift snapshot for LPC formant preservation
     juce::AudioBuffer<float> harmonyWarpBuffer;   // scratch for per-voice P0 formant pre-warp
     // last mixed harmony buffer saved to perform a crossfade on stop
     juce::AudioBuffer<float> lastMixedHarmonyBuffer;
@@ -958,9 +952,6 @@ private:
     // over ~40 ms (same TC as the per-voice gain ramps) keeps loudness constant
     // through the transition. Buffer-size independent (Fix AY convention).
     ovtdsp::BlockAwareOnePole shiftedVoiceLevelSmoother;
-    // LPC cross-synthesis formant preservation (P1 = C0, P2 = C1Hybrid):
-    // one instance per harmony voice (lead instance declared above).
-    std::array<ovtdsp::LpcFormantPreserver, maxShiftedVoices> lpcFormantPreserverHarmony;
     // MIDI out state (per-channel last note sent, channels 1..16 mapped to index 0..15)
     int lastSentMidiNote[16] = { -1 };
 

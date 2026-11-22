@@ -12,8 +12,6 @@
 #include "dsp/ScaleQuantizerTest.cpp"
 #include "dsp/RetargetEnvelopeTest.cpp"
 #include "dsp/FormantPreserverTest.cpp"
-#include "dsp/LpcFormantPreserverTest.cpp"
-#include "dsp/LpcFramingTest.cpp"
 #include "dsp/PitchCurveTest.cpp"
 #include "dsp/MidiImporterTest.cpp"
 #include "dsp/AudioCurveImporterTest.cpp"

@@ -68,8 +68,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout (bool 
                       // method for the lead and harmony voices.
                       //   0 = Current : partial 1/sqrt(r) pre-warp, fixed male centers.
                       //   1 = P0      : full 1/r pre-warp + voice-type-aware centers.
-                      //   2 = P1      : LPC cross-synthesis (post-PSOLA), creative re-applied.
-                      //   3 = P2      : peaking-EQ MultiFormant + fast smoothing (reactive).
+                      //   2 = P1      : P0 with Q x1.3 (sharper, "Marked").
+                      //   3 = P2      : P1 with faster smoothing (peaking-EQ, "Reactive").
                       //   4 = P3      : allpass-cascade formant shifting (transparent, phase-only).
                       std::make_unique<juce::AudioParameterChoice> (
                           "formant_strategy", "Formant Strategy",

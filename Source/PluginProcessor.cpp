@@ -628,9 +628,6 @@ void OpenVoxTunerAudioProcessor::prepareToPlay (double sampleRate, int samplesPe
     upwardComp.prepare (sampleRate);
     formantPreserver.prepare (sampleRate, samplesPerBlock);
     formantPreserverHarmony.prepare (sampleRate, samplesPerBlock);
-    lpcFormantPreserverLead.prepare (sampleRate, samplesPerBlock);
-    for (auto& lpc : lpcFormantPreserverHarmony)
-        lpc.prepare (sampleRate, samplesPerBlock);
 
     retargetEnvelope->prepare (sampleRate);
     // The centre tracker is fed once per audio block (see processPitchAndCorrection),
@@ -2941,11 +2938,6 @@ OpenVoxTunerAudioProcessor::ProcessBlockStage OpenVoxTunerAudioProcessor::proces
     const int voiceType = (voiceTypeParam != nullptr)
                               ? juce::jlimit (0, 5, static_cast<int> (std::round (voiceTypeParam->load())))
                               : 0;
-    const bool useLpc = (formantStrategy == 2 || formantStrategy == 3);
-    const ovtdsp::LpcFormantPreserver::Mode lpcMode =
-        (formantStrategy == 3) ? ovtdsp::LpcFormantPreserver::Mode::C1Hybrid
-                               : ovtdsp::LpcFormantPreserver::Mode::C0;
-
     // Save input snapshot BEFORE any formant processing, so harmony voices
     // can be processed with their own independent formant shift.
     {
@@ -2960,14 +2952,6 @@ OpenVoxTunerAudioProcessor::ProcessBlockStage OpenVoxTunerAudioProcessor::proces
             synthWorkBuffer.copyFrom (0, 0, buffer, 0, 0, buffer.getNumSamples());
             if (buffer.getNumChannels() > 1)
                 synthWorkBuffer.copyFrom (1, 0, buffer, 1, 0, buffer.getNumSamples());
-        }
-        if (useLpc)
-        {
-            // The LPC cross-synthesis is currently disabled (see the lead
-            // `useLpc` branch below which falls back to P0). The
-            // `leadReferenceBuffer` snapshot is therefore not consumed, but
-            // the `if (useLpc)` block is kept to preserve the parameter
-            // plumbing and make re-enabling the LPC a one-line change.
         }
     }
 
@@ -2990,9 +2974,8 @@ OpenVoxTunerAudioProcessor::ProcessBlockStage OpenVoxTunerAudioProcessor::proces
     }
     formantPreserver.setVoiceType (voiceType);
     formantPreserverHarmony.setVoiceType (voiceType);
-    // P0 uses the partial 1/sqrt(r) compromise (Moulines & Charpentier);
-    // P1/P2 use the full 1/r compensation (the P0 path is the fallback for
-    // the LPC strategies, see the lead useLpc branch below).
+    // Current uses the partial 1/sqrt(r) compromise (Moulines & Charpentier);
+    // P0/P1/P2/P3 use the full 1/r compensation with different biquad voicings.
     const auto fpStrategy = (formantStrategy == 0) ? ovtdsp::FormantPreserver::Strategy::Current
                                                    : ovtdsp::FormantPreserver::Strategy::P0;
     formantPreserver.setStrategy (fpStrategy);
@@ -3047,27 +3030,13 @@ OpenVoxTunerAudioProcessor::ProcessBlockStage OpenVoxTunerAudioProcessor::proces
             break;
     }
 
-    if (useLpc)
     {
-        // P1/P2 fallback: the LPC cross-synthesis proved too unstable on real
-        // vocal signals (NaN/inf on fricatives and breath, click artifacts
-        // from the all-pole re-synthesis). We temporarily fall back to the
-        // P0 path (1/r formant pre-warp + PSOLA + re-apply creative) which
-        // is the most accurate stable strategy we have today. The LPC code
-        // remains in place (LpcFormantPreserver.h/.cpp) for future
-        // refinement; see roadmap 8l item LP.7.
+        // Current / P0 / P1 / P2 / P3: pre-warp the formants BEFORE the PSOLA
+        // pitch shift. P1/P2/P3 differ only in the biquad voicing set above.
         // Hard Tune skips formant preservation: the pre-warp is a zero-latency IIR
         // but it smears the transient and counteracts the chipmunk artefact that
         // the hard-tune sound wants. The creative Formant shift below is separate
         // and keeps working (it is applied inside the pitch shifter).
-        formantPreserver.setEnabled (! hardTuneOn);
-        formantPreserver.setFormantShift (shiftSemitones);
-        formantPreserver.process (buffer, ratio);
-        pitchShifter->process (buffer, ratio, userFormantRatio, f0_in);
-    }
-    else
-    {
-        // Current / P0: pre-warp the formants BEFORE the PSOLA pitch shift.
         formantPreserver.setEnabled (! hardTuneOn);
         formantPreserver.setFormantShift (shiftSemitones);
         formantPreserver.process (buffer, ratio);

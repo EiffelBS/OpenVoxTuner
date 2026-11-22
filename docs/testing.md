@@ -29,8 +29,6 @@ test/
 │  ├─ HarmonyGainMatchTest.cpp
 │  ├─ KeyBridgeTest.cpp
 │  ├─ KeyDetectorTest.cpp
-│  ├─ LpcFormantPreserverTest.cpp
-│  ├─ LpcFramingTest.cpp
 │  ├─ MidiImporterTest.cpp
 │  ├─ PerformanceBudgetTest.cpp
 │  ├─ PitchCurveTest.cpp

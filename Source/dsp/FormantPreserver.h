@@ -28,7 +28,7 @@ namespace ovtdsp
         // Strategy selects the compensation law (see formant_strategy APVTS param):
         //   Current = partial 1/sqrt(r) compensation with fixed male-default centers.
         //   P0      = full 1/r compensation with voice-type-aware formant centers.
-        // P1/P2 (LPC cross-synthesis) are handled by LpcFormantPreserver, not here.
+        // P1/P2/P3 are biquad voicings of the same pre-warp path, not a separate engine.
         enum class Strategy
         {
             Current = 0,

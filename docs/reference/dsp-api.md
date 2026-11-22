@@ -103,18 +103,6 @@ PSOLA is the **only** pitch shifter. Public members:
 | `setVoiceType(int)` | Voice type (0=Universal…5=Soprano) for P0 centers. |
 | `setFormant(int index, float freqHz, float q, float gainDb)` | Configure a specific formant (MultiFormant only). |
 
-### `ovtdsp::LpcFormantPreserver` (P1 / P2)
-
-LPC cross-synthesis formant preservation (the "exact" approach).
-
-| Member | Description |
-|--------|-------------|
-| `enum class Mode` | `C0` (P1: plain LPC cross-synthesis), `C1Hybrid` (P2: pre-emphasis + LPC interpolation + hybrid fallback). |
-| `explicit LpcFormantPreserver(int order = 18)` | Construct with LPC order. |
-| `void prepare(double, int)` / `void reset()` | Lifecycle. |
-| `void setOrder(int)` | Change the LPC order. |
-| `void process(juce::AudioBuffer<float>& out, const juce::AudioBuffer<float>& reference, float ratio, Mode)` | Re-color `out` (post-shift) using `reference` (pre-shift) formants, in place. |
-
 ## Harmony
 
 ### `ovtdsp::HarmonyEngine`

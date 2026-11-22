@@ -4,10 +4,14 @@
 **Date**: 2026-07-27
 **Scope**: In-depth study of formant preservation methods (LPC, temporal smoothing/interpolation), comparison with the existing solution, gaps, and an actionable improvement plan with validation criteria and success metrics.
 
-> **Status update (2026-08-24)**: This historical report predates the current implementation.
-> LPC cross-synthesis is now implemented via `LpcFormantPreserver` with the P0/P1/P2
-> strategies described in the [DSP Pipeline](architecture/dsp-pipeline.md). Sections 4 and 5
-> below describe the *pre-LPC* state of the codebase and are kept for reference.
+> **Status update (2026-11-22)**: This is a historical report. The LPC
+> cross-synthesis prototype it specifies was implemented, measured and then
+> removed: at transposition ratio 1.5 the formant peak error stayed near 240 Hz
+> (target 100 Hz) and the RMS ratio near 0.66 (target 1.00 +-2 %). The shipped
+> P0/P1/P2/P3 strategies are biquad voicings of the pre-warp path described in
+> the [DSP Pipeline](architecture/dsp-pipeline.md); they are not LPC engines.
+> Sections 4 and 5 describe a *pre-implementation* state and are kept for
+> reference only.
 
 ---
 

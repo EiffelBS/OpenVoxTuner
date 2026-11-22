@@ -217,11 +217,10 @@ Default range: C2 (MIDI 36) -> C7 (MIDI 96), sufficient for voice.
 
 ## Future Work
 
-- **LPC formant preservation refinements**: the P0/P1/P2 cross-synthesis
-  strategies are implemented (`LpcFormantPreserver`); remaining work is
-  frame-based analysis with hop / overlap-add (formant analysis report item
-  LP.7) to remove residual block-boundary artifacts at large transposition
-  ratios, plus perceptual validation (MUSHRA harness).
+- **Better formant preservation at large transposition ratios**: the LPC
+  cross-synthesis prototype was measured and removed; the five shipped
+  strategies are biquad voicings of the pre-warp path. A different approach
+  would need a measured, perceptually validated quality gain.
 - **Pitch detection via MPM** (McLeod Pitch Method) in addition to YIN.
 - **Transient preservation** (onset detection -> PSOLA bypass).
 

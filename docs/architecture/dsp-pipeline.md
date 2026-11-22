@@ -193,20 +193,17 @@ shift along with the pitch (the "chipmunk" effect).
   (`formantRatio = 2^(semitones/12)`, compensation `1/sqrt(ratio)` or `1/r`).
 - `Mode::Legacy`, `Mode::MultiFormant` (F1–F4) and `Mode::Allpass` variants.
 - `Strategy::Current` (partial `1/sqrt(r)` with fixed male-default centers) and
-  `Strategy::P0` (full `1/r` with voice-type-aware formant centers). P1/P2
-  (LPC cross-synthesis) are handled by `LpcFormantPreserver`.
+  `Strategy::P0` (full `1/r` with voice-type-aware formant centers). The
+  `formant_strategy` parameter keeps five voicings on this same path: Current,
+  P0 (Balanced), P1 (Marked, Q x1.3), P2 (Reactive, Q x1.3 and faster smoothing)
+  and P3 (Precise, allpass cascade).
 - Biquad coefficient smoothing is **buffer-size independent** (`biquadSmoothAlpha
   = 0.05`, ~115 ms TC) so formant tracking stays stable across block sizes.
-- `LpcFormantPreserver` analysis framing is **buffer-size independent**: a fixed
-  24 ms Hann analysis frame (1058 samples at 44.1 kHz) held in a per-channel
-  circular accumulator, with the LPC coefficients recomputed only every hop
-  (10 ms default, 20 ms for harmony voices). The cross-synthesis itself is applied
-  causally per sample (whitening `e = A_shifted(z)·x`, re-coloring `1/A_orig(z)`),
-  so **no latency is added** and `setLatencySamples` stays 0. Measured: the output
-  is identical for DAW block sizes 64 to 1024, and the RMS ratio at ratio 1.0 is
-  0.999998. The module is currently disabled in the plugin (`useLpc` falls back to
-  P0); see `docs/internal/plans/lpc-hop-overlap-add.md` for the measured status
-  and the open cross-synthesis quality issue at ratio != 1.
+- An LPC cross-synthesis engine was prototyped and measured but never shipped:
+  the framing was buffer-independent and exact at ratio 1.0, but at ratio 1.5 the
+  formant peak error stayed around 240 Hz against a 100 Hz target and the RMS
+  ratio around 0.66 against +-2 %. The dead code was removed on 2026-11-22;
+  P1/P2 remain as biquad voicings, not as a second engine.
 
 ### 7. HarmonyEngine (`ovtdsp::HarmonyEngine`)
 
