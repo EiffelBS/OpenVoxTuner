@@ -633,6 +633,9 @@ void OpenVoxTunerAudioProcessor::prepareToPlay (double sampleRate, int samplesPe
         lpc.prepare (sampleRate, samplesPerBlock);
 
     retargetEnvelope->prepare (sampleRate);
+    // The centre tracker is fed once per audio block (see processPitchAndCorrection),
+    // so its coefficient must be derived from the real block duration.
+    vibratoPreserver.prepare (sampleRate, samplesPerBlock);
     harmonyEngine->prepare (sampleRate);
 
     // Block-aware parameter smoothers (FlexTune, Humanize) - these now use

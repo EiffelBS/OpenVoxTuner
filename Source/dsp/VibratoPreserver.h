@@ -7,17 +7,34 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <cmath>
 
 namespace ovtdsp
 {
     class VibratoPreserver
     {
     public:
-        // One-pole low-pass coefficient applied once per pitch-analysis block.
-        // ~0.2 gives a time constant of roughly 200 ms at a 44.1 kHz / 2048-sample
-        // block rate, which removes typical 4-8 Hz vibrato while still tracking
-        // note-to-note changes within a fraction of a second.
-        static constexpr float kSmoothing = 0.2f;
+        VibratoPreserver() noexcept { prepare (44100.0, 2048); }
+
+        // Time constant of the centre tracker. 200 ms removes typical 4-8 Hz
+        // vibrato; the note-jump guard below keeps real note changes fast.
+        static constexpr float kCenterTauSeconds = 0.20f;
+
+        // A single update differing by more than one semitone is a new note,
+        // not vibrato. Between consecutive 5 Hz updates a 512-sample block at
+        // 44.1 kHz spans about 18 cents, far below this threshold, so an LFO
+        // never triggers the guard.
+        static constexpr float kNoteJumpCents = 100.0f;
+
+        /** Set the tracker coefficient for the actual call rate. update() is
+         *  called once per AUDIO BLOCK, not once per detector window: with a
+         *  fixed coefficient the effective time constant changes with the DAW
+         *  buffer size (12 ms at 128 samples against 208 ms at 2048). */
+        void prepare (double sampleRate, int blockSize) noexcept
+        {
+            const double dt = static_cast<double> (blockSize) / sampleRate;
+            alpha = static_cast<float> (1.0 - std::exp (-dt / static_cast<double> (kCenterTauSeconds)));
+        }
 
         /** Feed a newly detected pitch into the center tracker.
          *  @param f0 detected instantaneous pitch in Hz. Pass <= 0 for silence
@@ -27,9 +44,17 @@ namespace ovtdsp
             if (f0 <= 0.0f)
                 return;                 // silence: keep the last center
             if (center <= 0.0f)
+            {
                 center = f0;            // initialise on a fresh attack
-            else
-                center += kSmoothing * (f0 - center);
+                return;
+            }
+            const float jumpCents = 1200.0f * std::log2 (f0 / center);
+            if (std::abs (jumpCents) >= kNoteJumpCents)
+            {
+                center = f0;            // new note: do not drag the old centre along
+                return;
+            }
+            center += alpha * (f0 - center);
         }
 
         /** Reset the tracked center (e.g. on transport seek / preset load). */
@@ -62,6 +87,7 @@ namespace ovtdsp
 
     private:
         float center = 0.0f;
+        float alpha  = 0.2f; // see prepare(); the ctor sets the 44.1 kHz / 2048 default
     };
 }
 

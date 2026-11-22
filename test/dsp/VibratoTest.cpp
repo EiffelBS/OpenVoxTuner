@@ -6,7 +6,9 @@
 
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <algorithm>
 #include <cmath>
+#include <vector>
 #include "../../Source/dsp/VibratoPreserver.h"
 
 class VibratoPreserverTest : public juce::UnitTest
@@ -48,22 +50,28 @@ public:
             expect (vp.getCenter() <= 0.0f, "center should be cleared after reset");
         }
 
-        // --- Low-pass smooths a pitch step --------------------------------
-        beginTest ("Low-pass smooths a step change toward the new pitch");
+        // --- Small drift is smoothed, a real note change re-centres ------
+        beginTest ("Low-pass smooths small pitch drift, jumps to a new note");
         {
             ovtdsp::VibratoPreserver vp;
             for (int i = 0; i < 50; ++i)
                 vp.update (220.0f);
-            // Step up to 440; after a few blocks it must move upward but not
-            // jump instantly (low-pass is gradual).
-            vp.update (440.0f);
+
+            // A sub-semitone drift stays in the low-pass path: no jump.
+            vp.update (226.0f);
             const float afterOne = vp.getCenter();
             expect (afterOne > 220.0f, "center should start rising");
-            expect (afterOne < 440.0f, "center should not jump in one block");
+            expect (afterOne < 226.0f, "a small drift must not jump in one block");
             for (int i = 0; i < 200; ++i)
-                vp.update (440.0f);
-            expectWithinAbsoluteError (vp.getCenter(), 440.0f, 1.0e-2f,
-                                       "center should converge to the new pitch");
+                vp.update (226.0f);
+            expectWithinAbsoluteError (vp.getCenter(), 226.0f, 1.0e-2f,
+                                       "center should converge to the drifted pitch");
+
+            // A one-octave step is a new note: the slow 200 ms centre must
+            // snap to it, otherwise the correction targets the old note.
+            vp.update (440.0f);
+            expectWithinAbsoluteError (vp.getCenter(), 440.0f, 1.0e-3f,
+                                       "a note jump must re-centre in one block");
         }
 
         // --- blend: preserve == 0 keeps the instantaneous ratio -----------
@@ -131,6 +139,92 @@ public:
                                        "vibrato: output modulation tracks input * ratioCenter");
             expect (std::abs (outMod) > 1.0e-2f,
                     "vibrato path must retain a non-zero modulation");
+        }
+
+        // --- Live call rate: the centre must ignore the vibrato LFO -----------
+        // The production call site feeds update() once per AUDIO BLOCK
+        // (PluginProcessor.cpp:2112, reached from processBlock at 3190), not
+        // once per 2048-sample detector window. VibratoPreserver documents a
+        // ~200 ms centre, which is only true at a 2048-sample block rate.
+        // This test replays the real call rate at three DAW buffer sizes and
+        // measures whether the centre still removes a 5 Hz / +/-50 cents LFO.
+        // The singer is already on pitch (target == base), so at preserve == 1
+        // the corrected pitch must be the input pitch, modulation included.
+        beginTest ("Vibrato centre ignores the LFO at real block rates");
+        {
+            struct Metrics
+            {
+                double inputDepth = 0.0;
+                double outputDepth = 0.0;
+                double centerDepth = 0.0;
+            };
+
+            const auto depthOf = [] (const std::vector<double>& values) {
+                if (values.size() < 8)
+                    return 0.0;
+                auto sorted = values;
+                std::sort (sorted.begin(), sorted.end());
+                const size_t lo = sorted.size() / 40;               // 2.5th percentile
+                const size_t hi = sorted.size() - 1 - sorted.size() / 40;
+                return 0.5 * (sorted[hi] - sorted[lo]);             // half-range
+            };
+
+            const auto measure = [&] (int blockSize, double sampleRate) {
+                const double blockSec = static_cast<double> (blockSize) / sampleRate;
+                const int blocks = static_cast<int> (std::lround (4.0 / blockSec));
+                const double baseHz = 220.0;
+                const double depthCents = 50.0;
+                const double vibratoHz = 5.0;
+
+                ovtdsp::VibratoPreserver vp;
+                vp.prepare (sampleRate, blockSize);
+                std::vector<double> inCents, outCents, centerCents;
+                for (int b = 0; b < blocks; ++b)
+                {
+                    const double t = b * blockSec;
+                    const double phase = 2.0 * juce::MathConstants<double>::pi * vibratoHz * t;
+                    const double f0 = baseHz * std::pow (2.0, depthCents * std::sin (phase) / 1200.0);
+                    vp.update (static_cast<float> (f0));
+
+                    // In-tune case: targetRatioInstant == 1, targetCenter == 220,
+                    // so preserve == 1 must return 220 / center.
+                    const double ratio = vp.blend (baseHz / f0, static_cast<float> (f0),
+                                                   static_cast<float> (baseHz), 1.0f);
+                    const double center = vp.getCenter();
+                    if (t > 1.0 && center > 0.0)
+                    {
+                        inCents.push_back (1200.0 * std::log2 (f0 / baseHz));
+                        outCents.push_back (1200.0 * std::log2 ((f0 * ratio) / baseHz));
+                        centerCents.push_back (1200.0 * std::log2 (center / baseHz));
+                    }
+                }
+                return Metrics { depthOf (inCents), depthOf (outCents), depthOf (centerCents) };
+            };
+
+            double worstPreservation = 1.0;
+            double bestPreservation = 0.0;
+            for (int blockSize : { 128, 256, 512 })
+            {
+                const auto m = measure (blockSize, 44100.0);
+                const double preservation = m.inputDepth > 0.0 ? m.outputDepth / m.inputDepth : 0.0;
+                worstPreservation = std::min (worstPreservation, preservation);
+                bestPreservation = std::max (bestPreservation, preservation);
+
+                logMessage ("block " + juce::String (blockSize) +
+                            ": input " + juce::String (m.inputDepth, 2) +
+                            " c, output " + juce::String (m.outputDepth, 2) +
+                            " c, centre " + juce::String (m.centerDepth, 2) +
+                            " c, preservation " + juce::String (preservation, 3));
+
+                expectWithinAbsoluteError (m.inputDepth, 50.0, 3.0,
+                                           "measurement: the input vibrato must be +/-50 cents");
+                expect (m.centerDepth < 10.0,
+                        "the centre must remove a 5 Hz vibrato (documented ~200 ms time constant)");
+                expect (preservation > 0.8,
+                        "preserve == 1 must keep the vibrato in the corrected pitch");
+            }
+            expect (bestPreservation - worstPreservation < 0.1,
+                    "preservation must not depend on the DAW buffer size");
         }
     }
 };

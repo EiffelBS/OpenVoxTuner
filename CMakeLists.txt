@@ -636,6 +636,28 @@ target_link_libraries(render_hard_tune_ab PRIVATE
     juce::juce_events
 )
 
+# === Vibrato-centre A/B renderer (console app) ===
+# tools/render_vibrato_ab.cpp - renders one correction trajectory through the
+# shipped OLA shifter with the legacy and the block-aware centre tracker. The
+# hard-tune A/B renderer has no VibratoPreserver at all, so it cannot make this
+# change audible. Analysis tool: no audio file is committed.
+juce_add_console_app(render_vibrato_ab
+    PRODUCT_NAME "render_vibrato_ab"
+    VERSION 0.1.0)
+
+target_sources(render_vibrato_ab PRIVATE
+    tools/render_vibrato_ab.cpp
+    Source/dsp/PitchShifter.cpp
+    Source/dsp/YinPitchDetector.cpp
+)
+target_link_libraries(render_vibrato_ab PRIVATE
+    juce::juce_audio_basics
+    juce::juce_audio_formats
+    juce::juce_audio_processors
+    juce::juce_data_structures
+    juce::juce_events
+)
+
 # === Hard Tune vibrato-residual benchmark (console app) ===
 # tools/bench_vibrato_residual.cpp - how much of a 3-7 Hz vibrato survives the
 # Hard Tune chain (short YIN window, chromatic snap, instant ratio), and which
