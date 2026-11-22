@@ -441,18 +441,32 @@ void OpenVoxTunerAudioProcessorEditor::resized()
         voiceTypeBox.setBounds (vtCell.removeFromTop (comboH));
         voiceTypeModeBox.setBounds (modeCell.removeFromTop (comboH));
 
-        // The suggestion gets a line of its own: the detected register is the widest string this block writes, and
-        // in ES / JA / ZH it is wider than what the two columns leave over - so the strip spans the whole zone from
-        // the recorded left edge to the right edge. It stays empty while nothing has been measured, which is what
-        // Off and silence look like.
-        advancedArea.removeFromTop (advGapY);
-        const int badgeRowY = advancedArea.getY();   // the strip row, as the sequential layout carved it
-        advancedArea.removeFromTop (advLabelH);      // consume the strip so Formant Strategy keeps its slot
-        tessitureBadge.setBounds (advX0, badgeRowY, advW0, advLabelH);
+        // Row 2's columns were carved from the LEFT of advancedArea: removing from the top of
+        // vtCell/modeCell does NOT move the parent rectangle. Consume the row here, otherwise the
+        // badge and the formant row are placed at the same y as the Voice Type combo and overlap it.
+        advancedArea.removeFromTop (advLabelH + comboH);
 
-        // Row 4: Formant Strategy label + combo, in the Voice Type column so both rows stay aligned.
+        // The badge only owns a row while it is actually shown. Reserving it for the Off/silent
+        // case pushed Formant Strategy far below the other controls even though nothing was there.
+        if (tessitureBadge.isVisible() && tessitureBadge.getText().isNotEmpty())
+        {
+            advancedArea.removeFromTop (advGapY);
+            const int badgeRowY = advancedArea.getY();
+            advancedArea.removeFromTop (advLabelH);
+            tessitureBadge.setBounds (advX0, badgeRowY, advW0, advLabelH);
+        }
+        else
+        {
+            tessitureBadge.setBounds (0, 0, 0, 0);
+        }
+
+        // Row 4: Formant Strategy label + combo, LEFT-ALIGNED with the Voice Type combo and
+        // spanning the rest of the zone. It follows row 2 directly (or the badge when shown),
+        // so it is no longer stranded at the bottom of the frame.
+        const int formX = vtCell.getX();
+        const int formW = advX0 + advW0 - formX;
         advancedArea.removeFromTop (advGapY);
-        auto formCell = advancedArea.removeFromLeft (kVoiceComboW);
+        auto formCell = juce::Rectangle<int> (formX, advancedArea.getY(), formW, advLabelH + comboH);
         formantStrategyLabel.setBounds (formCell.removeFromTop (advLabelH));
         formantStrategyBox.setBounds (formCell.removeFromTop (comboH));
     }

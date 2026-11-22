@@ -2941,20 +2941,22 @@ void OpenVoxTunerAudioProcessorEditor::updateTessitureBadge()
     const bool modeActive = modeParam != nullptr && juce::roundToInt (modeParam->load()) > 0;
 
     const int suggestion = modeActive ? processorRef.getTessitureSuggestion() : -1;
-    if (suggestion < 0)
+    juce::String line;
+    if (suggestion >= 0)
     {
-        if (tessitureBadge.isVisible())
-            tessitureBadge.setVisible (false);
-        return;
+        const juce::String registerName = voiceTypeBox.getItemText (suggestion + 1); // combo ids are 1-based
+        line = juce::String::formatted (ovt::tr (ovt::Keys::kVoiceTypeDetectedFormat),
+                                        registerName.getCharPointer());
     }
 
-    const juce::String registerName = voiceTypeBox.getItemText (suggestion + 1);  // combo ids are 1-based
-    const juce::String line = juce::String::formatted (ovt::tr (ovt::Keys::kVoiceTypeDetectedFormat),
-                                                       registerName.getCharPointer());
+    // The layout reserves the badge row only when it carries text. Visibility is owned by
+    // resized() (it follows the correction fold), so do not toggle it here: only the empty /
+    // non-empty transition matters, and it must relayout so Formant Strategy moves with it.
+    const bool wasEmpty = tessitureBadge.getText().isEmpty();
     if (tessitureBadge.getText() != line)
         tessitureBadge.setText (line, juce::dontSendNotification);
-    if (! tessitureBadge.isVisible())
-        tessitureBadge.setVisible (true);
+    if (wasEmpty != line.isEmpty())
+        resized();
 }
 
 void OpenVoxTunerAudioProcessorEditor::timerCallback()
