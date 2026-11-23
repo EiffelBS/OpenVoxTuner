@@ -830,6 +830,9 @@ User-ranked wishlist (audio + UI). **Implementation order (decided 2026-07-14):*
 
 ## 10. Landing Page / Website
 
+### Maintenance
+- [x] **Astro 4 -> 7 migration and npm audit clean (2026-11-23)**: `site/` moved from `astro 4.16.19` / `@astrojs/tailwind 5.1.5` / `tailwindcss 3.4.19` to `astro 7.4.13` / `@tailwindcss/vite 4.3.5` / `tailwindcss 4.3.5`. `@astrojs/tailwind` was removed (its peer range ends at Astro 5) and its unused custom theme deleted; `src/styles/global.css` now imports Tailwind 4 and is loaded from `Layout.astro`. `deploy-site.yml` now builds on Node 22 (Astro 7 requires >= 22.23.4). `npm audit` went from 7 findings (1 critical, 4 high, 2 moderate) to **0**; the built CSS contains the Tailwind utilities and the visible text of all six locale pages is byte-identical to the pre-migration build. Plugin C++ untouched.
+
 ### Responsive & Polish
 - [x] Showcase section: responsive layout (text/image stacked on mobile, side-by-side on desktop), subtle glow effect (reduced blur, animated opacity crossfade), progress dots/counter hidden on mobile (2026-07-30)
 - [x] Showcase section: full redesign — glow removed, full-size centered screenshots at same position, scroll-driven GSAP scrub fade/slide transitions between slides, text visible below each screenshot, dots/counter always visible (2026-07-30)

@@ -1,10 +1,9 @@
 import { defineConfig } from 'astro/config';
-import tailwind from '@astrojs/tailwind';
+import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   site: 'https://openvoxtuner.eiffelbs.ovh',
   base: '/',
-  integrations: [tailwind()],
   output: 'static',
   build: {
     assets: 'assets',
@@ -17,6 +16,7 @@ export default defineConfig({
     },
   },
   vite: {
+    plugins: [tailwindcss()],
     optimizeDeps: {
       include: ['gsap', 'lenis'],
     },
