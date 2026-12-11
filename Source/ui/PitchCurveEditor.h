@@ -380,6 +380,9 @@ namespace ui
         // line glides between updates instead of stepping at the feed rate.
         double playheadRate = 0.0;    // transport seconds per wall second
         double playheadSetMs = -1.0;  // hi-res ms of the last setPlayheadTime
+        double displayAnchor = 0.0;       // alpha-beta smoothed playhead position
+        bool displayAnchorValid = false;
+        double autoScrollLastMs = -1.0; // hi-res ms of the last follow tick
         double getDisplayPlayheadTime() const;
 
         // ScrollMetrics instrumentation (#225): the 1 s log window is

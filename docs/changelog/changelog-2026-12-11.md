@@ -37,3 +37,15 @@
 
 ### Notes
 - Remaining #225 items: PitchVisualizer cadence retune (above), pixel-aligned ruler/scroll text only if shimmer is observed during scroll (the playhead line itself is drawn at integer x), snapshot caching only if a future paint profile shows per-paint copies (current paintMs ~0.2 ms says no), and the macOS verification pass (step 4).
+
+## #225 zoom-jerk follow-up - follow at paint cadence, smoothed rate, alpha-beta anchor, 240 Hz request
+
+Human visual verdict after UI.26: smooth when zoomed far out, jerky at normal/zoomed views; at 2 measures the red playhead read as a smeared rectangle. Adjudicated by measurement, three stacked causes, none of them paint cost or cadence:
+
+1. The auto-scroll follow lerp ran inside setPlayheadTime, i.e. at the parent editor 30 Hz feed rate - the window moved in 33 ms steps (invisible at low px/s, plainly jerky zoomed in). The follow now runs in PitchCurveEditor own timerCallback at its tick cadence, with a wall-time factor (0.15 per 33 ms feed == 203 ms time constant, same feel).
+2. The JUCE standalone PlayHead reports isPlaying=false while its position advances (measured: 12498 feeds, playing=0 throughout), which pinned the extrapolation rate at 0 - the playhead never extrapolated in standalone. Rate acceptance is now based on observed advance (a paused transport feeds a constant position and measures rate 0), with the Waveform-style EMA (alpha 0.125) retained.
+3. The standalone feed is block-quantised (transportTime advances per audio block, about 0.02 beat steps), which at a 1-measure window is about 5 px of left/right smear. The painted position now comes from an alpha-beta anchor: predict at the smoothed rate, pull 15% toward the feed value, snap on seek/wrap (median anchor error 0.005 beat measured).
+
+Plus: the tick request goes 120 -> 240 Hz. In situ a 120 Hz request delivered ~113 ticks/s against a 144 Hz display, so presentations were skipped (inter-paint gap p95 = 2 vsyncs, uneven motion steps); at 240 Hz the peer grants paints at vsync - measured 144 paints/s, gap p95 7.1 ms. The playhead line is now drawn with fractional coverage (two straddled pixels split by alpha, the Waveform v0.93.8 pattern) instead of an integer-snapped 1 px line.
+
+Human verdict after the fixes: single clean line at 2 measures; fluid at 1 measure / 60 bpm; a slight residual remains at 1 measure / 120 bpm, where the line travels about 950 px/s (6.6 px per 144 Hz frame) - that remainder is sample-and-hold LCD persistence, the physical floor for a 1 px line at that velocity, not a cadence defect (paints measured even at 144/s). Temporary feed diagnostic logging used for the adjudication was removed before commit. Standalone rebuild 0 errors, tests 234 OK / 0 FAILED.

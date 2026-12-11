@@ -36,12 +36,15 @@ namespace ui
         // timer tick (pendingCurveRestore flag). Loading "default" here
         // would flash the default preset before the real curve is synced.
         // We keep curve as an empty/zero-state object until synced.
-        // #225: request 120 Hz so each presentation-paced paint samples the
-        // freshest playhead. Measured (ScrollBench, 144 Hz display, JUCE
-        // timer): a 30 Hz request delivers ~21 paints/s, 120 Hz delivers
-        // ~64 paints/s - the ceiling is the Windows message-timer
-        // granularity, not paint cost (0.03 ms) or the rendering engine.
-        startTimerHz (120);
+        // #225: request 240 Hz so a fresh repaint request lands before
+        // every presentation vsync and each presented frame samples the
+        // freshest playhead. Measured in situ (standalone, 144 Hz display):
+        // a 120 Hz request delivers ~113 ticks/s - below the vsync rate, so
+        // presentations get skipped (inter-paint gap p95 = 2 vsyncs) and the
+        // playhead steps unevenly at high zoom. The Direct2D peer grants
+        // paints at vsync, so the request rate above the display rate costs
+        // timer wakeups only; paint itself is ~0.2 ms.
+        startTimerHz (240);
 
         // Allocate the spectral ring buffer (recent audio samples for the FFT view).
         waveformRing.setSize (1, kWaveRingCapacity);
@@ -515,9 +518,19 @@ namespace ui
         const double displayPlayhead = getDisplayPlayheadTime();
         if (displayPlayhead >= scrollOffset && displayPlayhead <= scrollOffset + timeVisible)
         {
+            // Fractional coverage (the Waveform v0.93.8 pattern): an integer-
+            // snapped 1 px line jumping several px per frame strobes into a
+            // smeared rectangle at high zoom; splitting the line's alpha
+            // between the two straddled pixels puts its centroid at the
+            // true sub-pixel position and reads as one clean moving line.
             const float x = static_cast<float> (timeToX (displayPlayhead));
-            g.setColour (juce::Colours::red.withAlpha (0.8f));
-            g.drawVerticalLine (static_cast<int> (x), rulerH, static_cast<float> (b.getHeight()));
+            const int xi = static_cast<int> (std::floor (x));
+            const float frac = x - static_cast<float> (xi);
+            const auto playheadColour = juce::Colours::red;
+            g.setColour (playheadColour.withAlpha (0.8f * (1.0f - frac)));
+            g.drawVerticalLine (xi, rulerH, static_cast<float> (b.getHeight()));
+            g.setColour (playheadColour.withAlpha (0.8f * frac));
+            g.drawVerticalLine (xi + 1, rulerH, static_cast<float> (b.getHeight()));
         }
 
         // === Help label (bottom-right corner) ===
@@ -696,13 +709,38 @@ namespace ui
         // is min(request cadence, presentation cadence) - the request rate
         // is what step 3 of the chantier tunes, per surface, by measurement.
         scrollMetrics.recordTick();
+
+        const double nowMs = juce::Time::getMillisecondCounterHiRes();
+
+        // Auto-scroll follow, smoothed in wall time (#225 zoom jerk): the
+        // lerp used to run inside setPlayheadTime(), at the parent editor's
+        // 30 Hz feed rate, so the window moved in 33 ms steps - invisible
+        // zoomed out (slow px/s), plainly jerky zoomed in. Running it here,
+        // at this surface's own tick cadence with a factor derived from the
+        // elapsed wall time, keeps the same feel (0.15 per 33 ms feed is a
+        // 203 ms time constant) at paint cadence.
+        if (autoScrollEnabled)
+        {
+            const double targetScroll = juce::jmax (0.0, getDisplayPlayheadTime() - timeVisible * 0.5);
+            if (autoScrollLastMs >= 0.0)
+            {
+                const double dtSec = juce::jmax (0.0, (nowMs - autoScrollLastMs) / 1000.0);
+                const double k = 1.0 - std::exp (-dtSec / 0.203);
+                scrollOffset += (targetScroll - scrollOffset) * k;
+            }
+            else
+            {
+                scrollOffset = targetScroll;
+            }
+        }
+        autoScrollLastMs = nowMs;
+
         scrollMetrics.recordRepaintRequest();
         repaint();
 
         // One log line per second while the playhead advances. The window
         // always resets via takeSnapshot() (read first, then reset); the
         // line is only written for a window in which the playhead moved.
-        const double nowMs = juce::Time::getMillisecondCounterHiRes();
         if (scrollLogWindowStartMs < 0.0)
         {
             scrollLogWindowStartMs = nowMs;
@@ -1750,7 +1788,7 @@ namespace ui
         repaint();
     }
 
-    void PitchCurveEditor::setPlayheadTime (double time, bool /*isHostPlaying*/, bool isLooping)
+    void PitchCurveEditor::setPlayheadTime (double time, bool isHostPlaying, bool isLooping)
     {
         // A manual seek (Reset Playhead / DAW scrub) produces a large discontinuity
         // in the transport position, whereas normal playback only advances by a few
@@ -1762,14 +1800,11 @@ namespace ui
         const bool isWrap = isLooping && (delta < 0.0) && (std::abs (delta) > timeVisible * 0.9);
         const bool isSeek = (std::abs (delta) > 0.5) && ! isWrap;
 
-        if (autoScrollEnabled)
-        {
-            // Auto-scroll ON: keep the playhead centered while it advances (smooth follow).
-            double targetScroll = time - timeVisible * 0.5;
-            targetScroll = juce::jmax (0.0, targetScroll);
-            scrollOffset = scrollOffset + (targetScroll - scrollOffset) * 0.15;
-        }
-        else if (isSeek && !isLooping)
+        // Auto-scroll ON: the follow itself lives in timerCallback() now
+        // (#225: it must run at this surface's tick cadence, not at the
+        // 30 Hz feed rate of this setter - see there). Nothing to do here;
+        // the seek reveal below is only for the fixed-view mode.
+        if (! autoScrollEnabled && isSeek && !isLooping)
         {
             // 2026-07-24 (Fix curve editor scroll bug): the previous
             // implementation treated every "seek" (large discontinuity in
@@ -1803,30 +1838,58 @@ namespace ui
 
         // #225: measure the transport rate between successive sets so
         // paint() can extrapolate between the parent editor's 30 Hz
-        // updates. A seek resyncs (rate 0 until re-measured); a loop wrap
-        // keeps the rate (the wrap is normal advance, handled above); a
-        // paused transport measures 0 and stops extrapolating.
+        // updates. Smoothed exactly like ebs::Waveform (v0.93.9): an EMA
+        // (alpha 0.125 per accepted sample) over the instantaneous rate,
+        // because the feed instants jitter around 33 ms and an unsmoothed
+        // rate turns that jitter into visible surge/stop at high zoom.
+        // A seek resyncs to 0; a loop wrap keeps the rate (normal advance,
+        // handled above). No gate on isHostPlaying: the JUCE standalone
+        // PlayHead reports isPlaying=false while its position advances
+        // (measured: 12498 feeds, playing=0 throughout, rate pinned at 0),
+        // so acceptance is based on observed advance instead - a paused
+        // transport feeds a constant position and measures rate 0.
         {
             const double nowMs = juce::Time::getMillisecondCounterHiRes();
             if (isSeek)
             {
                 playheadRate = 0.0;
             }
-            else if (playheadSetMs >= 0.0)
+            else if (playheadSetMs >= 0.0 && ! isWrap)
             {
                 const double dtWallSec = (nowMs - playheadSetMs) / 1000.0;
                 const double dtPlayhead = time - playheadTime;
-                if (dtWallSec > 0.005 && dtPlayhead >= 0.0)
+                if (dtPlayhead > 0.0 && dtPlayhead < 0.25 && dtWallSec > 0.001 && dtWallSec <= 0.25)
                 {
-                    const double measured = dtPlayhead / dtWallSec;
-                    playheadRate = measured <= 4.0 ? measured : 0.0;
+                    const double measured = juce::jlimit (0.0, 4.0, dtPlayhead / dtWallSec);
+                    playheadRate = measured * 0.125 + playheadRate * 0.875;
                 }
-                else if (dtPlayhead < 0.0 && ! isWrap)
+                else
                 {
                     playheadRate = 0.0;
                 }
             }
+            // Alpha-beta anchor (#225): predict from the previous anchor at
+            // the smoothed rate, then pull 15% toward the feed value (30%
+            // left ~2 px of anchor noise at a 1-measure window; a ramp has
+            // no steady-state lag at any gain once the rate is right). The
+            // standalone feed is block-quantised (transportTime advances
+            // per audio block), so raw feed values jitter by roughly a
+            // block quantum - several px at high zoom - which read as the
+            // line smearing into a rectangle. Snaps on seek/wrap/first feed.
+            if (isSeek || isWrap || ! displayAnchorValid || playheadSetMs < 0.0)
+            {
+                displayAnchor = time;
+                displayAnchorValid = true;
+            }
+            else
+            {
+                const double dtWallSec = (nowMs - playheadSetMs) / 1000.0;
+                const double predicted = displayAnchor + playheadRate * dtWallSec;
+                displayAnchor = predicted + (time - predicted) * 0.15;
+            }
+
             playheadSetMs = nowMs;
+
         }
 
         playheadTime = time;
@@ -1836,13 +1899,16 @@ namespace ui
 
     double PitchCurveEditor::getDisplayPlayheadTime() const
     {
-        if (playheadRate <= 0.0 || playheadSetMs < 0.0)
+        if (! displayAnchorValid)
             return playheadTime;
+
+        if (playheadRate <= 0.0 || playheadSetMs < 0.0)
+            return displayAnchor;
 
         // 50 ms horizon cap (the Waveform precedent): a stalled feed must
         // not let the painted line run away from the transport.
         const double elapsedMs = juce::jmin (juce::Time::getMillisecondCounterHiRes() - playheadSetMs, 50.0);
-        return playheadTime + playheadRate * elapsedMs / 1000.0;
+        return displayAnchor + playheadRate * elapsedMs / 1000.0;
     }
 
     void PitchCurveEditor::returnToStart()
@@ -1855,6 +1921,8 @@ namespace ui
         playheadTime = 0.0;
         playheadRate = 0.0;
         playheadSetMs = -1.0;
+        displayAnchor = 0.0;
+        displayAnchorValid = false;
         repaint();
     }
 
