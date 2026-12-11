@@ -559,7 +559,7 @@ private:
     // Curve Editor "Options" button: icon-only (hamburger) with a distinct
     // accent-tinted background so it stands out from the neutral zoom/scroll/
     // snap buttons in this section. The plugin's own options keep the gear.
-    ebs::IconButton optionsButton { ebs::IconButton::Shape::wand };
+    ebs::IconButton optionsButton { ebs::IconButton::Shape::menu };
     // Preset Gallery toolbar button (icon-only grid, opens the browsable gallery).
     ebs::IconButton presetGalleryButton { ebs::IconButton::Shape::grid };
     juce::DrawableButton snapButton {"Snap to scale", juce::DrawableButton::ImageOnButtonBackground};

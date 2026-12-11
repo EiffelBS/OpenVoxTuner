@@ -83,11 +83,17 @@ include(FetchContent)
 # the fixed cell floor. v0.17.0 gave a fold an axis (ExpansibleFrame::setFoldVertical, default horizontal, so every
 # frame here is unchanged) and v0.17.1 adds ebs::ActivityDot (one dot per signal path, sized by the level that path
 # carried by ebs::ActivityKnob inside the knob of the component it reports). v0.17.4 to v0.17.7 added ebs::TokenField, a DataList text scale
-# and two button glyph tweaks, none of which this plugin uses yet. The pin must stay at or above
-# the newest feature used, and adding components is a patch bump.
+# and two button glyph tweaks, none of which this plugin uses yet.
+# Pin raised to v0.93.10 for the #225 fluidity chantier: ebs::ScrollMetrics (v0.93.7) is the measurement harness
+# the editor surfaces will adopt. Between v0.17.7 and v0.93.10 the only hard rename is IconButton::Shape::wand ->
+# ::menu (v0.84.0, glyph and pixels untouched; the one consumer line is updated with this pin), ExpansibleFrame and
+# FramedBody now paint the bgCard surface instead of bgPanel (drawCardFrame), and the umbrella transitively includes
+# Waveform/OutputFrame, so consumer TUs compile juce_audio_utils - already linked by both plugin targets, and the
+# tests target builds unchanged against it (measured). The pin must stay at or above the newest feature used, and
+# adding components is a patch bump.
 FetchContent_Declare(eiffelbs-ui
     GIT_REPOSITORY https://github.com/EiffelBS/eiffelbs-ui.git
-    GIT_TAG        v0.17.7
+    GIT_TAG        v0.93.10
     GIT_SHALLOW    TRUE)
 FetchContent_MakeAvailable(eiffelbs-ui)
 
