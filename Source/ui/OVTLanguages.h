@@ -381,6 +381,7 @@ namespace ovt
 
         // Tooltip keys
         static const char* kTooltipZoomIn      = "tooltip.zoom_in";
+        static const char* kTooltipAutoCenter  = "tooltip.auto_center";
         static const char* kTooltipZoomOut     = "tooltip.zoom_out";
         static const char* kTooltipScrollUp    = "tooltip.scroll_up";
         static const char* kTooltipScrollDown  = "tooltip.scroll_down";
@@ -859,6 +860,7 @@ namespace ovt
             { kFormantStrategyReactive, "Reactive" },
             { kFormantStrategyPrecise,  "Precise" },
             { kTooltipZoomIn,      "Zoom In (narrower range)" },
+            { kTooltipAutoCenter,  "Auto-Center Pitch" },
             { kTooltipZoomOut,     "Zoom Out (wider range)" },
             { kTooltipScrollUp,    "Scroll Up (higher pitches)" },
             { kTooltipScrollDown,  "Scroll Down (lower pitches)" },
@@ -1325,6 +1327,7 @@ namespace ovt
             { kFormantStrategyReactive, "Reactif" },
             { kFormantStrategyPrecise,  "Precis" },
             { kTooltipZoomIn,      "Zoom avant (plage etroite)" },
+            { kTooltipAutoCenter,  "Recentrage automatique" },
             { kTooltipZoomOut,     "Zoom arriere (plage large)" },
             { kTooltipScrollUp,    "Defiler vers le haut (aigus)" },
             { kTooltipScrollDown,  "Defiler vers le bas (graves)" },
@@ -1791,6 +1794,7 @@ namespace ovt
             { kFormantStrategyReactive, "Reaktiv" },
             { kFormantStrategyPrecise,  "Praezise" },
             { kTooltipZoomIn,      "Hineinzoomen (schmaeler Bereich)" },
+            { kTooltipAutoCenter,  "Auto-Zentrierung" },
             { kTooltipZoomOut,     "Herauszoomen (breiterer Bereich)" },
             { kTooltipScrollUp,    "Nach oben scrollen (hoehere Toene)" },
             { kTooltipScrollDown,  "Nach unten scrollen (tiefere Toene)" },
@@ -2256,6 +2260,7 @@ namespace ovt
             { kFormantStrategyReactive, "Reactivo" },
             { kFormantStrategyPrecise,  "Preciso" },
             { kTooltipZoomIn,      "Acercar (rango estrecho)" },
+            { kTooltipAutoCenter,  "Centrado automático" },
             { kTooltipZoomOut,     "Alejar (rango amplio)" },
             { kTooltipScrollUp,    "Desplazar arriba (agudos)" },
             { kTooltipScrollDown,  "Desplazar abajo (graves)" },
@@ -2721,6 +2726,7 @@ namespace ovt
             { kFormantStrategyReactive, "反応的" },
             { kFormantStrategyPrecise,  "精密" },
             { kTooltipZoomIn,      "ズームイン" },
+            { kTooltipAutoCenter,  "オートセンター" },
             { kTooltipZoomOut,     "ズームアウト" },
             { kTooltipScrollUp,    "上にスクロール" },
             { kTooltipScrollDown,  "下にスクロール" },
@@ -3188,6 +3194,7 @@ namespace ovt
             { kFormantStrategyReactive, "灵敏" },
             { kFormantStrategyPrecise,  "精准" },
             { kTooltipZoomIn,      "放大（范围更窄）" },
+            { kTooltipAutoCenter,  "自动居中" },
             { kTooltipZoomOut,     "缩小（范围更宽）" },
             { kTooltipScrollUp,    "上滚（更高音高）" },
             { kTooltipScrollDown,  "下滚（更低音高）" },

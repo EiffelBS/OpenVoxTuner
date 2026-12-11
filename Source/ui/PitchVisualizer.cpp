@@ -23,7 +23,8 @@ namespace ui
 
     // === SVG icons (Lucide-style, 24x24 viewBox) ===
     // Placeholder colour #010101 is replaced at setup time for each state.
-    static const char* svgZoomIn = R"(<svg viewBox="0 0 24 24" fill="none" stroke="#010101" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>)";
+    static const char* svgAutoCenter = R"(<svg viewBox="0 0 24 24" fill="none" stroke="#010101" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>)";
+static const char* svgZoomIn = R"(<svg viewBox="0 0 24 24" fill="none" stroke="#010101" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>)";
 
     static const char* svgZoomOut = R"(<svg viewBox="0 0 24 24" fill="none" stroke="#010101" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>)";
 
@@ -84,6 +85,19 @@ namespace ui
         scrollDownButton.onClick = [this] { scrollDown(); };
         resetViewButton.onClick  = [this] { resetView(); };
 
+        // Auto-center toggle (#136 follow-up): left of the zoom cluster.
+        // Gestures never change the flag any more (menu / this button are
+        // the only writers, UI.32); the button state is driven from
+        // setAutoCenter so menu and button can never disagree.
+        setupIconBtn (autoCenterButton, svgAutoCenter, ovt::tr(ovt::Keys::kTooltipAutoCenter));
+        autoCenterButton.setClickingTogglesState (true);
+        autoCenterButton.onClick = [this]
+        {
+            setAutoCenter (autoCenterButton.getToggleState());
+            if (onAutoCenterChanged)
+                onAutoCenterChanged (autoCenter);
+        };
+
         targetFMin = fMin;
         targetFMax = fMax;
 
@@ -132,7 +146,8 @@ namespace ui
             { &zoomOutButton,    svgZoomOut },
             { &scrollUpButton,   svgScrollUp },
             { &scrollDownButton, svgScrollDown },
-            { &resetViewButton,  svgReset }
+            { &resetViewButton,  svgReset },
+            { &autoCenterButton, svgAutoCenter }
         };
         for (auto& s : skins)
         {
@@ -359,61 +374,35 @@ namespace ui
                 const bool splitMode = noteInfo.valid
                                        && noteInfo.targetName != noteInfo.name;
 
-                // Glow behind the badge
-                if (noteInfo.valid)
-                {
-                    const juce::Colour glowCol = splitMode
-                        ? juce::Colour (0x15e53935) : juce::Colour (0x151A9AF0);
-                    g.setColour (glowCol);
-                    g.fillRoundedRectangle ((float) (noteAreaX - 3), (float) (badgeY - 3),
-                                            (float) (curW + 6), (float) (badgeH + 6), 8.0f);
-                }
+                // Badge background: one dark chip in the shared palette
+                // (the previous saturated red/green fills clashed with the
+                // design system and drew the eye from the traces). The
+                // sung/corrected distinction is carried by the text colours
+                // (input pink / output green, as in the traces and legend)
+                // and a hairline divider at the animated split.
+                g.setColour (ebs::bgPanel().withAlpha (0.9f));
+                g.fillRoundedRectangle ((float) noteAreaX, (float) badgeY,
+                                        (float) curW, (float) badgeH, 6.0f);
 
-                // Badge background
-                if (! noteInfo.valid)
+                if (splitMode)
                 {
-                    g.setColour (juce::Colour (0x11ffffff));
-                    g.fillRoundedRectangle ((float) noteAreaX, (float) badgeY,
-                                            (float) curW, (float) badgeH, 6.0f);
-                    g.setColour (juce::Colour (0x22ffffff));
+                    const int splitPx = static_cast<int> (std::round (badgeSplitX));
+                    g.setColour (ebs::panelBorder().withAlpha (0.8f));
+                    g.drawVerticalLine (noteAreaX + splitPx, (float) badgeY + 4.0f,
+                                        (float) badgeY + (float) badgeH - 4.0f);
+                    g.setColour (ebs::panelBorder());
                     g.drawRoundedRectangle ((float) noteAreaX, (float) badgeY,
                                             (float) curW, (float) badgeH, 6.0f, 1.0f);
                 }
-                else if (splitMode)
+                else if (noteInfo.valid)
                 {
-                    // Split: left half = detected (red), right half = target (green)
-                    const int splitPx = static_cast<int> (std::round (badgeSplitX));
-
-                    // 1) Full badge in detected color (red) - covers the entire
-                    //    badge area including the rounded corners.
-                    g.setColour (juce::Colour (0xffe53935));
-                    g.fillRoundedRectangle ((float) noteAreaX, (float) badgeY,
-                                            (float) curW, (float) badgeH, 6.0f);
-
-                    // 2) Green right half - use a pixel-perfect Rectangle clip
-                    //    (no anti-aliasing) to prevent any red bleed at the edges.
-                    //    The rectangle extends to the badge right edge; the
-                    //    rounded corners are masked by the border drawn in step 3.
-                    g.saveState();
-                    g.reduceClipRegion (noteAreaX + splitPx, badgeY,
-                                        curW - splitPx, badgeH);
-                    g.setColour (juce::Colour (0xff66bb6a));
-                    g.fillRect (noteAreaX + splitPx, badgeY, curW - splitPx, badgeH);
-                    g.restoreState();
-
-                    // 3) Border - covers the sharp green corners at the seam and
-                    //    provides a consistent outline around the full badge.
-                    g.setColour (juce::Colour (0x55ffffff));
+                    g.setColour (juce::Colour (0xff4caf50).withAlpha (0.55f));
                     g.drawRoundedRectangle ((float) noteAreaX, (float) badgeY,
                                             (float) curW, (float) badgeH, 6.0f, 1.0f);
                 }
                 else
                 {
-                    // Single note (green - in tune)
-                    g.setColour (juce::Colour (0xff66bb6a));
-                    g.fillRoundedRectangle ((float) noteAreaX, (float) badgeY,
-                                            (float) curW, (float) badgeH, 6.0f);
-                    g.setColour (juce::Colour (0x554caf50));
+                    g.setColour (ebs::panelBorder());
                     g.drawRoundedRectangle ((float) noteAreaX, (float) badgeY,
                                             (float) curW, (float) badgeH, 6.0f, 1.0f);
                 }
@@ -422,26 +411,28 @@ namespace ui
                 g.setFont (ovt::fontNoteLarge());
                 if (! noteInfo.valid)
                 {
-                    g.setColour (juce::Colour (0x66ffffff));
+                    g.setColour (ebs::textDim());
                     g.drawText ("--", noteAreaX, badgeY, curW, badgeH,
                                 juce::Justification::centred);
                 }
                 else if (splitMode)
                 {
                     const int splitPx = static_cast<int> (std::round (badgeSplitX));
-                    // Detected note (white on red)
-                    g.setColour (juce::Colours::white);
+                    // Brighter than the trace stroke colour: kInputColour is
+                    // tuned for 1.5 px lines on vizBg and reads dim as text
+                    // on the dark chip (human feedback: the false note must
+                    // stay instantly readable).
+                    g.setColour (kInputColour.brighter (0.45f));
                     g.drawText (noteInfo.name, noteAreaX, badgeY, splitPx, badgeH,
                                 juce::Justification::centred);
-                    // Target note (black on green)
-                    g.setColour (juce::Colour (0xff1a1a1a));
+                    g.setColour (juce::Colour (0xff66bb6a));
                     g.drawText (noteInfo.targetName,
                                 noteAreaX + splitPx, badgeY, curW - splitPx, badgeH,
                                 juce::Justification::centred);
                 }
                 else
                 {
-                    g.setColour (juce::Colour (0xff1a1a1a));
+                    g.setColour (juce::Colour (0xff66bb6a));
                     g.drawText (noteInfo.name, noteAreaX, badgeY, curW, badgeH,
                                 juce::Justification::centred);
                 }
@@ -457,7 +448,7 @@ namespace ui
                 // Center the meter in the full plugin width; clamp so it
                 // never overlaps the badge (left) or the toolbar buttons (right).
                 const int meterW = juce::jmin (meterFixedW, juce::jmax (160, W / 2));
-                const int btnZoneW = 5 * 20 + 4 * 3 + 16;
+                const int btnZoneW = 6 * 20 + 5 * 3 + 16;
                 const int badgeRight = noteAreaX + curW + 8;
                 const int minLeft = badgeRight;
                 const int maxLeft = W - btnZoneW - meterW;
@@ -852,10 +843,11 @@ namespace ui
         // Order: zoom in, zoom out, scroll up, scroll down, reset
         const int btnSize = 20;
         const int btnGap = 3;
-        const int totalW = 5 * btnSize + 4 * btnGap;
+        const int totalW = 6 * btnSize + 5 * btnGap;
         int bx = getWidth() - totalW - 8;
         const int by = (headerH - btnSize) / 2;
 
+        autoCenterButton.setBounds(bx, by, btnSize, btnSize); bx += btnSize + btnGap;
         zoomInButton.setBounds    (bx, by, btnSize, btnSize); bx += btnSize + btnGap;
         zoomOutButton.setBounds   (bx, by, btnSize, btnSize); bx += btnSize + btnGap;
         scrollUpButton.setBounds  (bx, by, btnSize, btnSize); bx += btnSize + btnGap;
@@ -1161,6 +1153,7 @@ namespace ui
     void PitchVisualizer::setAutoCenter (bool enabled)
     {
         autoCenter = enabled;
+        autoCenterButton.setToggleState (enabled, juce::dontSendNotification);
         if (enabled && latestOutputHz > 0.0f)
         {
             // Seed the smoothed value with the current pitch (log space).

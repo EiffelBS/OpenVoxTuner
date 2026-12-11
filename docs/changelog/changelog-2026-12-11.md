@@ -92,6 +92,13 @@ Human verdict: perfect - continuous curve end to end, discreet behind the traces
 - Onboarding tour gains a final step anchored on the gear menuButton, pointing to the Advanced guides submenu.
 - Ducking extended to the tempo delay: the shared-room ducker gain (keyed by the pre-effects corrected lead, so echoes still cannot retrigger it) now also scales the delay wet mix per block. Depth 0 leaves behaviour unchanged. Human verdict: echoes duck under the sung voice and bloom between phrases; all tour refinements confirmed. Tests 234 OK / 0 FAILED.
 
+## Auto-center toggle button + note badge redesign (UI.37)
+
+- New crosshair toggle button at the left of the visualizer header zoom cluster (DrawableButton, focus glyph, accent background when on). It is the third writer of the auto-center state alongside the menu and the parameter restore, and setAutoCenter drives its visual state so all three can never disagree; clicking it writes ui_auto_center through a new onAutoCenterChanged callback (same write as the menu item). New tooltip key in six locales. The tuning-meter clamp in paint() now reserves six header buttons.
+- Note badge redesigned: the saturated red/green fills (which clashed with the design system) are replaced by one dark theme chip (bgPanel, panelBorder hairline, green-tinted border when in tune) with the sung note in brightened input pink and the corrected target in output green, a hairline divider at the animated split - the same colour language as the traces and legend. The sung-note text is brightened (kInputColour.brighter(0.45)) after human feedback that the trace-tuned pink read dim as text on the dark chip. Human verdict: much better; brightened false-note text confirmed readable.
+
+Standalone rebuild 0 errors, tests 234 OK / 0 FAILED.
+
 ## Auto-center toggled by the menu only (UI.32)
 
 Human decision after UI.28: auto-center activation must come from the wrench menu only, never from a gesture. Removed the six internal autoCenter=false sites (mouse wheel, zoom in/out buttons, scroll up/down buttons, reset view); setAutoCenter (menu toggle + APVTS restore at editor creation) is now the only writer. Consequences: zoom (wheel/pinch/buttons) changes the range while recentering keeps following the pitch - exactly what pinch already did; manual scroll is overridden while auto-center is on; the ui_auto_center parameter (default 0 = off, AudioParameterInt in PluginParameters.cpp) can no longer diverge from the internal state across editor reopen. Human verdict: correct behaviour. Tests 234 OK / 0 FAILED.

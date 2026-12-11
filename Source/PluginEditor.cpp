@@ -2457,6 +2457,14 @@ void OpenVoxTunerAudioProcessorEditor::createVisualizerAndTabs()
         menuButton.triggerClick();
     };
 
+    // Header toggle button (#136 follow-up): the menu is the other writer,
+    // both converge on the parameter so button, menu and state agree.
+    pitchVisualizer->onAutoCenterChanged = [this] (bool enabled)
+    {
+        if (auto* p = processorRef.getParameters().getParameter ("ui_auto_center"))
+            p->setValueNotifyingHost (enabled ? 1.0f : 0.0f);
+    };
+
     // Restore auto-center pitch preference from APVTS.
     if (auto* acParam = processorRef.getParameters().getParameter ("ui_auto_center"))
         pitchVisualizer->setAutoCenter (acParam->getValue() > 0.5f);

@@ -127,6 +127,11 @@ namespace ui
         /// Callback fired when zoom range changes (for persisting to APVTS).
         std::function<void(float fMinHz, float fMaxHz)> onZoomChanged;
 
+        /** Fired by the header toggle button only (menu/param changes go
+            through setAutoCenter directly); the editor mirrors it into the
+            ui_auto_center parameter. */
+        std::function<void(bool)> onAutoCenterChanged;
+
         /// Callback fired on right-click (used to open the wrench menu).
         std::function<void()> onRightClick;
 
@@ -180,6 +185,7 @@ namespace ui
         static constexpr float kDefaultFMax = 1500.0f;
 
         // Scroll/zoom control buttons (SVG icon buttons).
+        juce::DrawableButton autoCenterButton{ "Auto-Center", juce::DrawableButton::ImageOnButtonBackground };
         juce::DrawableButton zoomInButton    { "Zoom In",    juce::DrawableButton::ImageOnButtonBackground };
         juce::DrawableButton zoomOutButton   { "Zoom Out",   juce::DrawableButton::ImageOnButtonBackground };
         juce::DrawableButton scrollUpButton  { "Scroll Up",  juce::DrawableButton::ImageOnButtonBackground };

@@ -753,6 +753,10 @@ Validation (UI.31): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; hu
 
 Validation (UI.36): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; human visual/audible pass (tour texts/anchors, delay ducking under voice). Details in docs/changelog/changelog-2026-12-11.md.
 
+- [x] **UI.37 (Auto-center header toggle + note badge redesign, 2026-12-11)** - a crosshair toggle button now sits left of the visualizer zoom cluster (DrawableButton, accent background when on, focus glyph), driven from setAutoCenter so button, menu and ui_auto_center parameter can never disagree; its click writes the parameter via a new onAutoCenterChanged callback. The sung/corrected note badge loses its saturated red/green fills for one dark theme chip (bgPanel + panelBorder, green-tinted border in tune) with sung note in brightened input pink, target in output green and a hairline divider at the animated split - same colour language as traces and legend. Human verdict: toggle behaviour correct, badge much better, brightened false-note text readable.
+
+Validation (UI.37): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; human visual pass (toggle sync with menu/parameter, badge readability in tune and sharp). Details in docs/changelog/changelog-2026-12-11.md.
+
 - [x] **UI.32 (Auto-center toggled by the menu only, 2026-12-11)** - human decision: activation/deactivation belongs to the wrench menu alone, never to a gesture. Removed the six internal autoCenter=false sites (mouse wheel, zoom in/out, scroll up/down, reset view); setAutoCenter (menu toggle + ui_auto_center restore at editor creation, parameter default 0 = off) is the only writer now. Zoom keeps auto-center (range changes, recentering follows, as pinch already did), manual scroll is overridden while it is on, and the parameter can no longer diverge from the internal state across editor reopen. Human verdict: correct behaviour.
 
 Validation (UI.32): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; human visual pass (menu enables, zoom/scroll/reset no longer disable). Details in docs/changelog/changelog-2026-12-11.md.
