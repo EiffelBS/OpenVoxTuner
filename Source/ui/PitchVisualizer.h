@@ -85,7 +85,7 @@ namespace ui
 
         /** Legend panel rect in local coords (tour anchor, #136): mirrors
             the paint-time computation (160x68 at the plot bottom-right). */
-        juce::Rectangle<int> getLegendPanelRect() const { return { getWidth() - 164, getHeight() - 72, 160, 68 }; }
+        juce::Rectangle<int> getLegendPanelRect() const { return legendPanelRect(); }
 
         /** Header strip rect in local coords (tour anchor, #136): mirrors
             the paint-time header height (badge + tuning readout live there). */
@@ -200,6 +200,11 @@ namespace ui
         bool hasWaveform = false;
         int currentDisplayType = 0;
         void paintWaveformOverlay (juce::Graphics& g, juce::Rectangle<int> plotArea);
+
+        /** Legend panel geometry, shared by paint() and the tour anchor
+            (getLegendPanelRect): measured from the localized strings so
+            long labels are never clipped by a fixed-width box. */
+        juce::Rectangle<int> legendPanelRect() const;
 
         /** #225: stamp a history push (input/output setters) so paint() can
             phase-shift the traces fractionally between pushes. */

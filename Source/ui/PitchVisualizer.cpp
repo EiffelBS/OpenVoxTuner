@@ -341,6 +341,36 @@ static const char* svgZoomIn = R"(<svg viewBox="0 0 24 24" fill="none" stroke="#
         repaint();
     }
 
+juce::Rectangle<int> PitchVisualizer::legendPanelRect() const
+{
+    const auto legendFont = ovt::fontLegend();
+    const auto hintFont = ovt::fontLegendHint();
+    auto textW = [] (const juce::Font& f, const juce::String& t)
+    {
+        return (int) std::ceil (juce::GlyphArrangement::getStringWidth (f, t));
+    };
+
+    const int padX = 8, swatchW = 10, itemGap = 10;
+    int row1W = padX + swatchW + 4 + textW (legendFont, ovt::tr (ovt::Keys::kLegendInput));
+    row1W += itemGap + swatchW + 4 + textW (legendFont, ovt::tr (ovt::Keys::kLegendOutput));
+    if (showHarmonies)
+        row1W += itemGap + swatchW + 4 + textW (legendFont, ovt::tr (ovt::Keys::kLegendHarmony));
+    row1W += padX;
+
+    const int row2W = padX + textW (hintFont, ovt::tr (ovt::Keys::kLegendScrollHint)) + 12
+                    + textW (hintFont, ovt::tr (ovt::Keys::kLegendZoomHint)) + padX;
+
+    const juce::String statsText = juce::String (static_cast<int> (percentInTune)) + "% "
+                                 + ovt::tr (ovt::Keys::kLegendInTune);
+    int row3W = padX + textW (hintFont, statsText);
+    if (centsHistory.size() > 0)
+        row3W += 8 + textW (hintFont, "avg:" + juce::String (static_cast<int> (avgCents)) + "c");
+    row3W += padX;
+
+    const int panelW = juce::jlimit (150, 240, juce::jmax (row1W, juce::jmax (row2W, row3W)));
+    const int panelH = 6 + 3 * 13 + 6;
+    return { getWidth() - panelW - 4, getHeight() - panelH - 4, panelW, panelH };
+}
     void PitchVisualizer::paint (juce::Graphics& g)
     {
         // #225: bracket every paint for the ScrollMetrics protocol.
@@ -784,39 +814,50 @@ static const char* svgZoomIn = R"(<svg viewBox="0 0 24 24" fill="none" stroke="#
 
         // === Legend + Stats panel (bottom-right of plot area) ===
         {
-            const int panelW = 160;
-            const int panelH = 68;
-            const int panelX = plotArea.getRight() - panelW - 4;
-            const int panelY = plotArea.getBottom() - panelH - 4;
+            const auto panel = legendPanelRect();
+            const int padX = 8;
+            const int rowH = 13;
 
-            // Background (semi-translucent)
             g.setColour (ebs::vizLegendBg().withAlpha (0.85f));
-            g.fillRoundedRectangle ((float) panelX, (float) panelY,
-                                    (float) panelW, (float) panelH, 4.0f);
+            g.fillRoundedRectangle (panel.toFloat(), 6.0f);
+            g.setColour (ebs::panelBorder());
+            g.drawRoundedRectangle (panel.toFloat().reduced (0.5f), 6.0f, 1.0f);
 
-            // Row 1: Curve legend
-            g.setFont (ovt::fontLegend());
-            int ly = panelY + 4;
-            g.setColour (kInputColour);
-            g.drawText (ovt::tr(ovt::Keys::kLegendInput), panelX + 4, ly, 38, 10, juce::Justification::centredLeft);
-            g.setColour (kOutputColour);
-            g.drawText (ovt::tr(ovt::Keys::kLegendOutput), panelX + 44, ly, 40, 10, juce::Justification::centredLeft);
-            if (showHarmonies)
+            const auto legendFont = ovt::fontLegend();
+            const auto hintFont = ovt::fontLegendHint();
+            int lx = panel.getX() + padX;
+            int ly = panel.getY() + 6;
+
+            // Row 1: colour swatch + label per trace kind, measured so
+            // long localized labels (DE/ES) are never clipped by a fixed box.
+            g.setFont (legendFont);
+            auto drawLegendItem = [&] (const juce::Colour& col, const juce::String& text)
             {
-                g.setColour (kHarmonyColour);
-                g.drawText (ovt::tr(ovt::Keys::kLegendHarmony), panelX + 88, ly, 26, 10, juce::Justification::centredLeft);
-            }
-            ly += 12;
+                g.setColour (col);
+                g.fillRoundedRectangle ((float) lx, (float) (ly + 5), 10.0f, 3.0f, 1.5f);
+                g.drawText (text, lx + 14, ly, 140, rowH, juce::Justification::centredLeft);
+                lx += 14 + (int) std::ceil (juce::GlyphArrangement::getStringWidth (legendFont, text)) + 10;
+            };
+            drawLegendItem (kInputColour, ovt::tr (ovt::Keys::kLegendInput));
+            drawLegendItem (kOutputColour, ovt::tr (ovt::Keys::kLegendOutput));
+            if (showHarmonies)
+                drawLegendItem (kHarmonyColour, ovt::tr (ovt::Keys::kLegendHarmony));
+            ly += rowH;
 
             // Row 2: Shortcut hints
+            g.setFont (hintFont);
             g.setColour (juce::Colours::grey.withAlpha (0.7f));
-            g.setFont (ovt::fontLegendHint());
-            g.drawText (ovt::tr(ovt::Keys::kLegendScrollHint), panelX + 4, ly, 72, 10, juce::Justification::centredLeft);
-            g.drawText (ovt::tr(ovt::Keys::kLegendZoomHint), panelX + 80, ly, 76, 10, juce::Justification::centredLeft);
-            ly += 12;
+            const juce::String scrollHint = ovt::tr (ovt::Keys::kLegendScrollHint);
+            const juce::String zoomHint = ovt::tr (ovt::Keys::kLegendZoomHint);
+            g.drawText (scrollHint, panel.getX() + padX, ly, panel.getWidth() - 2 * padX, rowH,
+                        juce::Justification::centredLeft);
+            const int zoomX = panel.getX() + padX
+                + (int) std::ceil (juce::GlyphArrangement::getStringWidth (hintFont, scrollHint)) + 12;
+            g.drawText (zoomHint, zoomX, ly, panel.getRight() - padX - zoomX, rowH,
+                        juce::Justification::centredLeft);
+            ly += rowH;
 
             // Row 3: Tuning statistics
-            g.setFont (ovt::fontLegendHint());
             const int inTunePct = static_cast<int> (percentInTune);
             const juce::String statsText = juce::String (inTunePct) + "% " + ovt::tr (ovt::Keys::kLegendInTune);
             juce::Colour statsColour;
@@ -824,13 +865,16 @@ static const char* svgZoomIn = R"(<svg viewBox="0 0 24 24" fill="none" stroke="#
             else if (inTunePct >= 50) statsColour = juce::Colour (0xffffc107);
             else                      statsColour = juce::Colour (0xffff9800);
             g.setColour (statsColour);
-            g.drawText (statsText, panelX + 4, ly, 72, 10, juce::Justification::centredLeft);
+            g.drawText (statsText, panel.getX() + padX, ly, 130, rowH, juce::Justification::centredLeft);
 
             if (centsHistory.size() > 0)
             {
                 g.setColour (juce::Colour (0x88ffffff));
                 const juce::String avgText = "avg:" + juce::String (static_cast<int> (avgCents)) + "c";
-                g.drawText (avgText, panelX + 80, ly, 76, 10, juce::Justification::centredLeft);
+                const int avgX = panel.getX() + padX
+                    + (int) std::ceil (juce::GlyphArrangement::getStringWidth (hintFont, statsText)) + 8;
+                g.drawText (avgText, avgX, ly, panel.getRight() - padX - avgX, rowH,
+                            juce::Justification::centredLeft);
             }
         }
     }

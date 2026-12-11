@@ -85,6 +85,10 @@ Human verdict in between: fluidity very good, but the Spectral bands read as big
 
 Human verdict: perfect - continuous curve end to end, discreet behind the traces. Standalone rebuild 0 errors, tests 234 OK / 0 FAILED.
 
+## Legend panel redesign (UI.38)
+
+The bottom-right legend inset was rebuilt from fixed 160x68 geometry with squeezed fixed-width label boxes (long localized labels clipped) to a measured layout: panel width adapts to the widest of the three rows (colour swatches + labels, mouse hints, tuning statistics), hairline border, round corners. Geometry is computed once in legendPanelRect() shared by paint() and the tour anchor (getLegendPanelRect), so the Live tour legend step still lands exactly on the panel. Human verdict: clean and readable. Tests 234 OK / 0 FAILED.
+
 ## Tour refinements + delay ducking (UI.36)
 
 - Harmony tour, Gain Match step: the 1/sqrt(1+N) formula removed from all six locales - no maths in user-facing tour text (human feedback).

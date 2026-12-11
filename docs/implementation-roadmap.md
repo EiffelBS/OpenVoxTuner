@@ -749,6 +749,10 @@ Validation (UI.30): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; hu
 
 Validation (UI.31): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; human visual pass (Spectral curve smooth and continuous including the low end, discreet grey behind traces). Details in docs/changelog/changelog-2026-12-11.md.
 
+- [x] **UI.38 (#136 legend panel redesign, 2026-12-11)** - the visualizer bottom-right legend inset used fixed 160x68 geometry with fixed-width label boxes that clipped long localized labels. It is now measured from the actual strings (swatch + label items, hints, statistics row), width adapts between 150-240 px, hairline border added, and the geometry lives in legendPanelRect() shared by paint() and the tour's getLegendPanelRect anchor. Human verdict: clean and readable, tour anchor still exact.
+
+Validation (UI.38): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; human visual pass. Details in docs/changelog/changelog-2026-12-11.md.
+
 - [x] **UI.36 (#136 tour refinements + delay ducking, 2026-12-11)** - human feedback round: Gain Match step loses its formula in all six locales (no maths in tour text); the Live tour meter step spotlights the visualizer header strip (badge + cents deviation, via the new getHeaderStripRect + GuidedTour targetSubRect) instead of the unrelated limiter meter; the onboarding tour gains a final step on the gear button pointing at the Advanced guides submenu. Also: the shared-room ducker gain now scales the delay wet mix as well (key already taken pre-effects, so echoes cannot retrigger it; depth 0 unchanged) - human decision, echoes under a sung voice were disturbing. Human verdict: all confirmed working.
 
 Validation (UI.36): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; human visual/audible pass (tour texts/anchors, delay ducking under voice). Details in docs/changelog/changelog-2026-12-11.md.
