@@ -190,14 +190,14 @@ OpenVoxTuner uses AI coding assistants to accelerate development, always under s
 │  │  ├─ PitchVisualizer.*        # Pitch visualisation
 │  │  ├─ PianoKeyboard.*          # Piano keyboard widget
 │  │  ├─ ScaleKeyboardComponent.* # Scale keyboard display
-│  │  ├─ ScrollMetricsLog.h            # ScrollMetrics log-line helper (#225)
+│  │  ├─ ScrollMetricsLog.h            # ScrollMetrics log-line helper (#225)
 │  │  ├─ OVTTheme.h               # Theme colours and shared waveform renderer
 │  │  ├─ OVTFonts.h               # Font helpers
 │  │  └─ OVTLanguages.h           # Multi-language translations
 │  ├─ external/presonus/          # PreSonus plugin extensions (Studio One)
 │  ├─ resources/                  # Binary resources (BuildInfo.h.in)
 │  ├─ PluginProcessor.*           # Main audio processor
-│  └─ PluginEditor.* (+ split PluginEditor*.cpp sections)              # Main editor UI
+│  └─ PluginEditor.* (+ split PluginEditor*.cpp sections)              # Main editor UI
 ├─ scripts/                       # Build and development scripts
 │  ├─ build.ps1                   # Windows build
 │  ├─ build_installer.ps1         # Windows installer (Inno Setup)
