@@ -11,6 +11,7 @@ const imageSources = [
   '/assets/screenshots/harmony_types.png',
   '/assets/screenshots/curve_editor.png',
   '/assets/screenshots/curve_pianoroll.png',
+  '/assets/screenshots/guided_tour.png',
 ];
 
 const screenshots = t.showcase.slides.map((slide: any, i: number) => ({
@@ -71,7 +72,7 @@ const screenshots = t.showcase.slides.map((slide: any, i: number) => ({
       <div class="absolute bottom-6 right-6 sm:right-12 text-gray-600 font-mono text-sm z-10">
         <span data-counter-current>1</span>
         <span class="text-gray-700">/</span>
-        <span>4</span>
+        <span>{screenshots.length}</span>
       </div>
     </div>
   </div>

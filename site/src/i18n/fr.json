@@ -31,15 +31,15 @@
     "subtitle": "Des outils professionnels de production vocale dans un seul plugin.",
     "pitchCorrection": {
       "title": "Correction de pitch",
-      "description": "Mode automatique avec correction adapt\u00e9e \u00e0 la gamme, vitesse/quantit\u00e9/caract\u00e8re r\u00e9glables. Style Transparent ou Moderne."
+      "description": "Mode automatique avec correction adapt\u00e9e \u00e0 la gamme, vitesse/quantit\u00e9/caract\u00e8re r\u00e9glables. Styles Transparent, Moderne ou Hard Tune."
     },
     "harmonyEngine": {
       "title": "Moteur d'harmonies",
-      "description": "21 types d'harmonies : intervalles, triades, empilements vocaux. Mode Voix (vocal en direct d\u00e9cal\u00e9 en hauteur) ou Mode Synth\u00e9tiseur (6 couleurs tonales)."
+      "description": "22 types d'harmonies : intervalles, triades, empilements vocaux. Mode Voix (vocal en direct d\u00e9cal\u00e9 en hauteur) ou Mode Synth\u00e9tiseur (6 couleurs tonales)."
     },
     "formantPreservation": {
       "title": "Pr\u00e9servation des formants",
-      "description": "D\u00e9calage de formant ind\u00e9pendant (\u00b15 demi-tons) avec synth\u00e8se crois\u00e9e LPC pour une transposition naturelle."
+      "description": "D\u00e9calage de formant ind\u00e9pendant (\u00b15 demi-tons) avec trois modes de pr\u00e9servation (Legacy, MultiFormant, Allpass) pour une transposition naturelle."
     },
     "keyDetection": {
       "title": "D\u00e9tection de tonalit\u00e9",
@@ -63,7 +63,7 @@
     },
     "effectsSuite": {
       "title": "Suite d'effets",
-      "description": "Gate, compresseur, r\u00e9verb\u00e9ration et traitement de formants int\u00e9gr\u00e9s. Cha\u00eene vocale compl\u00e8te dans un seul plugin."
+      "description": "Gate, Doubler, compresseur upward, Formant, De-Esser, Saturation, delay synchronis\u00e9 au tempo et r\u00e9verb\u00e9rations Room/Hall partag\u00e9es avec ducking sidechain int\u00e9gr\u00e9s. Cha\u00eene vocale compl\u00e8te dans un seul plugin."
     }
   },
   "showcase": {
@@ -78,7 +78,7 @@
       },
       {
         "tag": "Moteur d'harmonies",
-        "title": "21 types d'harmonies",
+        "title": "22 types d'harmonies",
         "description": "Des simples tierces aux empilements vocaux et accords de puissance. Le mode Voix utilise des vocaux en direct d\u00e9cal\u00e9s en hauteur, le mode Synth\u00e9tiseur offre 6 couleurs tonales."
       },
       {
@@ -90,6 +90,11 @@
         "tag": "Piano Roll",
         "title": "Vue Piano Roll",
         "description": "Passez de l'\u00e9dition par courbe \u00e0 l'\u00e9dition piano roll. Visualisez la r\u00e9partition des voix d'harmonies sur le clavier avec des blocs de notes clairs."
+      },
+      {
+            "tag": "Tour guidé",
+            "title": "Prise en main en quelques minutes",
+            "description": "Un court tour de bienvenue au premier lancement présente le mode Live, l'éditeur de courbe et chaque frame — plus cinq guides avancés, rejouables à tout moment."
       }
     ]
   },

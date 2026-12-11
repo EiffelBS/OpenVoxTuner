@@ -31,15 +31,15 @@
     "subtitle": "Professionelle Gesangsproduktionswerkzeuge in einem einzigen Plugin.",
     "pitchCorrection": {
       "title": "Pitchkorrektur",
-      "description": "Automatikmodus mit tonleiterbewusster Korrektur, einstellbare Geschwindigkeit/Menge/Charakter. Transparenter oder moderner Stil."
+      "description": "Automatikmodus mit tonleiterbewusster Korrektur, einstellbare Geschwindigkeit/Menge/Charakter. Transparenter, moderner oder Hard-Tune-Stil."
     },
     "harmonyEngine": {
       "title": "Harmonie-Motor",
-      "description": "21 Harmoniearten: Intervalle, Dreikl\u00e4nge, Gesangsstapel. Stimmmodus (pitch-verschobener Live-Gesang) oder Synth-Modus (6 Tonfarben)."
+      "description": "22 Harmoniearten: Intervalle, Dreikl\u00e4nge, Gesangsstapel. Stimmmodus (pitch-verschobener Live-Gesang) oder Synth-Modus (6 Tonfarben)."
     },
     "formantPreservation": {
       "title": "Formanten-Erhaltung",
-      "description": "Unabh\u00e4ngige Formantverschiebung (\u00b15 Halbt\u00f6ne) mit LPC-Kreuzsynthese f\u00fcr nat\u00fcrlich klingende Transposition."
+      "description": "Unabh\u00e4ngige Formantverschiebung (\u00b15 Halbt\u00f6ne) mit drei Erhaltungsmodi (Legacy, MultiFormant, Allpass) f\u00fcr nat\u00fcrlich klingende Transposition."
     },
     "keyDetection": {
       "title": "Tonart-Erkennung",
@@ -63,7 +63,7 @@
     },
     "effectsSuite": {
       "title": "Effektpaket",
-      "description": "Integrierter Gate, Kompressor, Hall und Formantbearbeitung. Komplette Gesangskette in einem Plugin."
+      "description": "Integrierte Gate, Doubler, Upward-Kompressor, Formant, De-Esser, Sättigung, tempo-synchrones Delay und gemeinsame Room/Hall-Hallräume mit Sidechain-Ducking. Komplette Gesangskette in einem Plugin."
     }
   },
   "showcase": {
@@ -78,7 +78,7 @@
       },
       {
         "tag": "Harmonie-Motor",
-        "title": "21 Harmoniearten",
+        "title": "22 Harmoniearten",
         "description": "Von einfachen Terzen bis hin zu Gesangsst\u00e4rkern und Power-Akkorden. Der Stimmmodus verwendet pitch-verschobenen Live-Gesang, der Synth-Modus bietet 6 Tonfarben."
       },
       {
@@ -90,6 +90,11 @@
         "tag": "Piano Roll",
         "title": "Piano Roll-Ansicht",
         "description": "Wechseln Sie zwischen Kurven- und Piano-Roll-Bearbeitung. Sehen Sie die Verteilung der Harmoniestimmen auf der Tastatur mit klaren Notenbl\u00f6cken."
+      },
+      {
+            "tag": "Geführte Tour",
+            "title": "In wenigen Minuten einsatzbereit",
+            "description": "Eine kurze Onboarding-Tour beim ersten Start stellt den Live-Modus, den Curve Editor und jeden Frame vor — plus fünf erweiterte Anleitungen, jederzeit wieder abspielbar."
       }
     ]
   },

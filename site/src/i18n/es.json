@@ -31,15 +31,15 @@
     "subtitle": "Herramientas profesionales de producci\u00f3n vocal en un solo plugin.",
     "pitchCorrection": {
       "title": "Correcci\u00f3n de tono",
-      "description": "Modo autom\u00e1tico con correcci\u00f3n adaptada a la escala, velocidad/cantidad/car\u00e1cter ajustables. Estilo transparente o moderno."
+      "description": "Modo autom\u00e1tico con correcci\u00f3n adaptada a la escala, velocidad/cantidad/car\u00e1cter ajustables. Estilo transparente, moderno o Hard Tune."
     },
     "harmonyEngine": {
       "title": "Motor de armon\u00edas",
-      "description": "21 tipos de armon\u00edas: intervalos, acordes, apilamientos vocales. Modo voz (vocal en vivo con cambio de tono) o modo Sintetizador (6 colores tonales)."
+      "description": "22 tipos de armon\u00edas: intervalos, acordes, apilamientos vocales. Modo voz (vocal en vivo con cambio de tono) o modo Sintetizador (6 colores tonales)."
     },
     "formantPreservation": {
       "title": "Preservaci\u00f3n de formantes",
-      "description": "Cambio de formante independiente (\u00b15 semitonos) con s\u00edntesis cruzada LPC para una transposici\u00f3n natural."
+      "description": "Cambio de formante independiente (\u00b15 semitonos) con tres modos de preservaci\u00f3n (Legacy, MultiFormant, Allpass) para una transposici\u00f3n natural."
     },
     "keyDetection": {
       "title": "Detecci\u00f3n de tonalidad",
@@ -63,7 +63,7 @@
     },
     "effectsSuite": {
       "title": "Paquete de efectos",
-      "description": "Gate, compresor, reverberaci\u00f3n y procesamiento de formantes integrados. Cadena vocal completa en un solo plugin."
+      "description": "Gate, Doubler, compresor upward, Formant, De-Esser, Saturaci\u00f3n, delay sincronizado al tempo y reverbs Room/Hall compartidas con ducking sidechain integrados. Cadena vocal completa en un solo plugin."
     }
   },
   "showcase": {
@@ -78,7 +78,7 @@
       },
       {
         "tag": "Motor de armon\u00edas",
-        "title": "21 tipos de armon\u00edas",
+        "title": "22 tipos de armon\u00edas",
         "description": "Desde terceras simples hasta apilamientos vocales y acordes de potencia. El modo voz usa vocales en vivo con cambio de tono, el modo Sintetizador ofrece 6 colores tonales."
       },
       {
@@ -90,6 +90,11 @@
         "tag": "Piano Roll",
         "title": "Vista Piano Roll",
         "description": "Alterna entre la edici\u00f3n por curvas y piano roll. Visualiza la distribuci\u00f3n de las voces de armon\u00eda en el teclado con bloques de notas claros."
+      },
+      {
+            "tag": "Tour guiado",
+            "title": "Empieza en minutos",
+            "description": "Un breve tour de bienvenida en el primer arranque presenta el modo Live, el editor de curva y cada panel — además de cinco guías avanzadas, repetibles cuando quieras."
       }
     ]
   },

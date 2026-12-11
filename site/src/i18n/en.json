@@ -31,15 +31,15 @@
     "subtitle": "Professional-grade pitch correction, harmony generation, and creative tools — all open source.",
     "pitchCorrection": {
       "title": "Pitch Correction",
-      "description": "Auto Mode with scale-aware correction, adjustable speed/amount/character. Transparent or Modern style."
+      "description": "Auto Mode with scale-aware correction, adjustable speed/amount/character. Transparent, Modern or Hard Tune style."
     },
     "harmonyEngine": {
       "title": "Harmony Engine",
-      "description": "21 harmony types: intervals, triads, vocal stacks. Voice mode (pitch-shifted live vocal) or Synth mode (6 tone colors)."
+      "description": "22 harmony types: intervals, triads, vocal stacks. Voice mode (pitch-shifted live vocal) or Synth mode (6 tone colors)."
     },
     "formantPreservation": {
       "title": "Formant Preservation",
-      "description": "Independent formant shift (+-5 semitones) with LPC cross-synthesis for natural-sounding transposition."
+      "description": "Independent formant shift (+-5 semitones) with three preservation modes (Legacy, MultiFormant, Allpass) for natural-sounding transposition."
     },
     "keyDetection": {
       "title": "Key Detection",
@@ -63,7 +63,7 @@
     },
     "effectsSuite": {
       "title": "Effects Suite",
-      "description": "Built-in Gate, Compressor, Reverb, and Formant processing. Complete vocal chain in one plugin."
+      "description": "Built-in Gate, Doubler, upward Compressor, Formant, De-Esser, Saturation, tempo-synced Delay and shared Room/Hall reverbs with sidechain ducking. Complete vocal chain in one plugin."
     }
   },
   "showcase": {
@@ -78,7 +78,7 @@
       },
       {
         "tag": "Harmony Engine",
-        "title": "21 Harmony Types",
+        "title": "22 Harmony Types",
         "description": "From simple thirds to vocal stacks and power chords. Voice mode uses pitch-shifted live vocals, Synth mode offers 6 tone colors."
       },
       {
@@ -90,6 +90,11 @@
         "tag": "Piano Roll",
         "title": "Piano Roll View",
         "description": "Switch between curve and piano roll editing. See harmony voice distribution across the keyboard with clear note blocks."
+      },
+      {
+            "tag": "Guided Tour",
+            "title": "Get started in minutes",
+            "description": "A short onboarding tour on first launch introduces Live mode, the Curve Editor and every frame — plus five advanced guides, replayable anytime."
       }
     ]
   },
