@@ -99,6 +99,8 @@ Human verdict: perfect - continuous curve end to end, discreet behind the traces
 
 Standalone rebuild 0 errors, tests 234 OK / 0 FAILED.
 
+Header polish (same round): the vizHeaderAccent separator line under the visualizer header strip and the "0" label under the LED meter centre segment were removed on human request (a lone blue line on top with none below or at the sides had no reason to exist; the mini glyph under the meter read as a stray mark). Both were pre-existing design elements, not regressions from the badge work.
+
 ## Auto-center toggled by the menu only (UI.32)
 
 Human decision after UI.28: auto-center activation must come from the wrench menu only, never from a gesture. Removed the six internal autoCenter=false sites (mouse wheel, zoom in/out buttons, scroll up/down buttons, reset view); setAutoCenter (menu toggle + APVTS restore at editor creation) is now the only writer. Consequences: zoom (wheel/pinch/buttons) changes the range while recentering keeps following the pitch - exactly what pinch already did; manual scroll is overridden while auto-center is on; the ui_auto_center parameter (default 0 = off, AudioParameterInt in PluginParameters.cpp) can no longer diverge from the internal state across editor reopen. Human verdict: correct behaviour. Tests 234 OK / 0 FAILED.

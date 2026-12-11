@@ -361,8 +361,8 @@ static const char* svgZoomIn = R"(<svg viewBox="0 0 24 24" fill="none" stroke="#
         {
             g.setColour (ebs::vizHeaderBg());
             g.fillRect (0, 0, W, headerH);
-            g.setColour (ebs::vizHeaderAccent());
-            g.fillRect (0, headerH - 2, W, 2);
+            // No accent separator under the header strip (human verdict:
+            // a lone blue line on top with none below or at the sides).
 
             const int badgeH = headerH - 12;
             const int badgeY = (headerH - badgeH) / 2;
@@ -535,11 +535,8 @@ static const char* svgZoomIn = R"(<svg viewBox="0 0 24 24" fill="none" stroke="#
                         }
                     }
 
-                    const int centerSegX = meterLeft + segmentsPerSide * (segWClamped + segGap);
-                    g.setFont (ovt::fontMeter0());
-                    g.setColour (juce::Colour (0xaa00bcd4));
-                    g.drawText ("0", centerSegX - 12, meterY + meterH + 2, 24, 10,
-                                juce::Justification::centred);
+                    // No "0" label under the centre segment (human verdict:
+                    // it read as a stray mini glyph under the meter).
                 }
             }
         }
