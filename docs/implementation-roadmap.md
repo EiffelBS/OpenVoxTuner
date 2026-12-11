@@ -737,6 +737,10 @@ Validation (UI.27): Standalone rebuild 0 errors, tests **234 OK / 0 FAILED**; li
 
 Validation (UI.28): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**. Live FORCE_LOG session (human singing, 144 Hz): Visualizer ticks ~203/s, paints ~142/s, gaps even (avg 7.0 ms / p95 7.2 ms), paintMs median 0.22 ms. Details in docs/changelog/changelog-2026-12-11.md.
 
+- [x] **UI.29 (#225 vertical glide: hzToY on the continuous view range, 2026-12-11)** - human verdict on UI.28: traces sharp, but the whole image still stepped vertically during auto-center. Root cause in hzToY/yToHz: both read the piano strip INTEGER midi bounds, so grid and traces stayed anchored to whole semitones while fMin/fMax drifted fractionally, then jumped a full key row at once. hzToY/yToHz now use the continuous float range from fMin/fMax (the loops that choose which grid lines exist still iterate integer midis; their positions come from hzToY). The piano strip itself keeps its integer rows by design - only its boundary crossings step, while grid and traces glide. Human verdict: perfect - main image continuous during auto-center.
+
+Validation (UI.29): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; human visual pass in the standalone (singing, auto-center vertical glide continuous). Details in docs/changelog/changelog-2026-12-11.md.
+
 ### 8y. Soft saturation on the master output (drive + warmth, 2026-10-16)
 
 The master bus gets its first effect: a soft clipper with a warm corner, named **Drive** and

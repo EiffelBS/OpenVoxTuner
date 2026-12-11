@@ -260,11 +260,17 @@ namespace ui
     float PitchVisualizer::hzToY (float hz, int height) const
     {
         if (hz <= 0.0f) return static_cast<float> (height);
+        // Continuous float range (#225 vertical cran): this used to read the
+        // piano strip's INTEGER midi bounds, so grid and traces stayed
+        // anchored to whole semitones while fMin/fMax drifted fractionally
+        // during auto-center - then the whole image jumped a key row at
+        // once. The strip keeps its integer rows (its own quantisation);
+        // the plotted image now follows the continuous view range.
         const float midiF = ovtdsp::hzToMidiFloat (hz);
-        const int lowestMidi = pianoKeyboard.getLowestMidi();
-        const int highestMidi = pianoKeyboard.getHighestMidi();
-        const int range = juce::jmax (1, highestMidi - lowestMidi);
-        const float t = (midiF - static_cast<float> (lowestMidi)) / static_cast<float> (range);
+        const float lowestMidiF = ovtdsp::hzToMidiFloat (fMin);
+        const float highestMidiF = ovtdsp::hzToMidiFloat (fMax);
+        const float range = juce::jmax (1.0f, highestMidiF - lowestMidiF);
+        const float t = (midiF - lowestMidiF) / range;
         return height * (1.0f - juce::jlimit (0.0f, 1.0f, t));
     }
 
@@ -272,10 +278,11 @@ namespace ui
     {
         if (height <= 0) return 0.0f;
         const float t = 1.0f - juce::jlimit (0.0f, 1.0f, y / static_cast<float> (height));
-        const int lowestMidi = pianoKeyboard.getLowestMidi();
-        const int highestMidi = pianoKeyboard.getHighestMidi();
-        const int range = juce::jmax (1, highestMidi - lowestMidi);
-        const float midiF = static_cast<float> (lowestMidi) + t * static_cast<float> (range);
+        // Continuous range, inverse of hzToY above.
+        const float lowestMidiF = ovtdsp::hzToMidiFloat (fMin);
+        const float highestMidiF = ovtdsp::hzToMidiFloat (fMax);
+        const float range = juce::jmax (1.0f, highestMidiF - lowestMidiF);
+        const float midiF = lowestMidiF + t * range;
         return ovtdsp::midiToHz (midiF);
     }
 
