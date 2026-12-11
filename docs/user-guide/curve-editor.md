@@ -22,7 +22,7 @@ The **pitch axis** is vertical — low notes at the **bottom**, high notes at th
 
 ### Snap to scale
 
-If **Snap to Scale** is enabled, points are rounded to the nearest note of the current **Key/Scale**. This is the easiest way to keep your drawn curve musically in tune. The allowed notes are highlighted in **yellow** on the piano keyboard.
+If **Snap to Scale** is enabled, points are rounded to the nearest note of the current **Key/Scale**. This is the easiest way to keep your drawn curve musically in tune. The allowed notes are highlighted on the piano keyboard and shown as faint lines in the plot.
 
 ### Snap to grid
 
@@ -72,7 +72,7 @@ You can build a curve from an existing MIDI file instead of drawing it by hand:
    overwrites the current curve.
 
 Once imported, the curve behaves like any hand-drawn one — you can snap it to the
-scale, move points, apply presets, etc. See also [Quickstart > Section 7: MIDI](../user-guide/quickstart.md#7-midi).
+scale, move points, apply presets, etc. See also [Quickstart > Section 8: MIDI](../user-guide/quickstart.md#8-midi).
 
 ---
 
@@ -109,7 +109,7 @@ actually sung instead of drawing it by hand:
 
 Once imported, the curve behaves like any hand-drawn one — you can move points,
 apply presets, re-snap to the scale, etc. See also
-[Quickstart > Section 7: MIDI](../user-guide/quickstart.md#7-midi).
+[Quickstart > Section 8: MIDI](../user-guide/quickstart.md#8-midi).
 
 ---
 
@@ -118,7 +118,7 @@ apply presets, re-snap to the scale, etc. See also
 A vertical **piano keyboard** runs along the left edge of the editor:
 
 - White keys (C, D, E, F, G, A, B) and black keys (C#, D#, F#, G#, A#).
-- **Scale notes are highlighted in yellow**, so you immediately see which notes the current scale allows.
+- **Scale notes are highlighted**, so you immediately see which notes the current scale allows.
 - Octave labels (C2, C3, ...) are shown on the left of the C keys.
 - The default range (C2–C7) is sufficient for voice.
 

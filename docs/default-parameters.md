@@ -1,7 +1,7 @@
-# Default Parameters Reference — OpenVoxTuner v0.1.1+
+# Default Parameters Reference — OpenVoxTuner v1.0.0
 
 > Kept in sync with `Source/PluginParameters.cpp` (the parameter table).
-> Last updated: 2026-07-29.
+> Last updated: 2026-12-11.
 
 ## Audio Processing
 
@@ -60,6 +60,7 @@ The latency_mode values 0-3 select internal processing modes of 10 / 12 / 20 / 3
 | Parameter | ID | Type | Default | Range |
 |-----------|-----|------|---------|-------|
 | Voice Type | `voice_type` | Choice | **0 (Universal)** | Universal, Bass, Baritone, Tenor, Alto, Soprano |
+| Voice Type Mode | `voice_type_mode` | Choice | **0 (Off)** | 0=Off (manual choice only), 1=Suggest (measured tessitura shown in a badge), 2=Auto (stable measured estimate applied) |
 
 **Frequency ranges (Hz):**
 - Universal: 30 – 1000

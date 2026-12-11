@@ -18,6 +18,9 @@ OpenVoxTuner ships as **VST3**, **AU** (macOS), and a **Standalone** application
 !!! note
     OpenVoxTuner is a pitch-correction tool for **voice** — for best results use a clean, monophonic vocal signal with minimal background noise.
 
+!!! tip "First launch"
+    On first launch a short guided tour walks through Live mode, the Curve Editor and the main frames. You can replay it — and open five advanced guides (A/B & morph, Effects & sends, Advanced tuning, Harmony, Live visualizer) — anytime from the gear menu.
+
 ---
 
 ## 2. Set a key and scale
@@ -28,7 +31,7 @@ The plugin corrects pitch toward the notes of a musical scale.
 2. **Scale** — pick from 14 scale types: Chromatic, Major, Melodic Minor, Harmonic Minor, Natural Minor, Major Pentatonic, Minor Pentatonic, Blues, Dorian, Phrygian, Lydian, Mixolydian, Locrian, and **Custom** (a 12-button editor where you enable individual notes).
 3. Optional: turn on **Key/Scale Detection** and choose a **Key Source** so the plugin derives the key automatically (see below).
 
-The notes that are "allowed" by the current scale are highlighted in **yellow** on the vertical piano keyboard on the left of the editor.
+The notes that are "allowed" by the current scale are highlighted on the piano keyboard and shown as faint lines in the plot.
 
 ### Key detection sources
 
@@ -106,7 +109,18 @@ Learn more in [Harmony](../user-guide/harmony.md).
 
 ---
 
-## 6. Try the included presets
+## 6. Shape the sound (effects, reverb, delay)
+
+Open the collapsible **Effects** and **Reverb** frames at the bottom of the editor (your choice is remembered between sessions):
+
+- **Effects**: Noise Gate, Doubler, upward Compressor and Formant on the lead; De-Esser against sibilance; **Saturation** (Drive + Warmth) on the master bus.
+- **Delay**: tempo-synced stereo ping-pong locked to the host (or standalone) tempo, divisions from 1/8 to 1/2 including dotted notes, with Mix and Feedback.
+- **Reverb**: two shared rooms (short **Room**, long **Hall**) fed by per-voice sends — switch Lead and/or Harmony on, then set how much of each voice goes to each room. The **Ducking** knob lowers the reverb returns (and the delay echoes) under the voice and lets them bloom back between phrases.
+- A **true-peak limiter** caps the output at −1 dBFS.
+
+---
+
+## 7. Try the included presets
 
 OpenVoxTuner ships with factory plugin presets you can load as a starting point, including:
 
@@ -120,13 +134,13 @@ There is also an A/B + morph system so you can compare two states and continuous
 
 ---
 
-## 7. MIDI
+## 8. MIDI
 
 OpenVoxTuner works with MIDI in three ways: **following a MIDI note** (pitch target),
 **sending MIDI notes out**, and **importing a MIDI file** as a pitch curve. The
-**Curve Editor** can also build a curve from a recorded **audio file** (see 7.3).
+**Curve Editor** can also build a curve from a recorded **audio file** (see 8.3).
 
-### 7.1 Tuning follows MIDI IN (MIDI target)
+### 8.1 Tuning follows MIDI IN (MIDI target)
 
 The **"Tuning follows MIDI IN"** item in the hamburger menu (bottom-left) makes an
 incoming *held* MIDI note drive the correction target: as long as you hold a note,
@@ -161,7 +175,7 @@ audio track, then send a MIDI/Instrument track to that channel.
     the channel becomes a valid MIDI output destination as soon as OpenVoxTuner has
     been scanned.
 
-### 7.2 MIDI OUT
+### 8.2 MIDI OUT
 
 The **"MIDI Out"** toggle in the hamburger menu makes the plugin *emit* MIDI note
 events so you can trigger a virtual instrument, arpeggiator, or hardware synth from
@@ -177,7 +191,7 @@ the detected and corrected vocals.
 In Studio One / Fender Studio Pro, enable MIDI Out, then route the channel's **MIDI
 Output** to another instrument track or to a hardware/soft synth to hear it.
 
-### 7.3 Import a MIDI or audio file as a pitch curve (Curve Editor)
+### 8.3 Import a MIDI or audio file as a pitch curve (Curve Editor)
 
 You can turn a MIDI file into an editable pitch curve in the **Curve Editor**:
 
@@ -217,4 +231,4 @@ Learn more in [Curve Editor](../user-guide/curve-editor.md).
 - [Curve Editor](../user-guide/curve-editor.md) — drawing your own pitch curve, importing MIDI or audio.
 - [Harmony](../user-guide/harmony.md) — harmony voices and synths.
 - [Default Parameters](../default-parameters.md) — every parameter, default, and range.
-- [Section 7: MIDI](#7-midi) — tuning follows MIDI IN, MIDI OUT, MIDI and audio import.
+- [Section 8: MIDI](#8-midi) — tuning follows MIDI IN, MIDI OUT, MIDI and audio import.

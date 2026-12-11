@@ -24,9 +24,10 @@ OpenVoxTuner is a **real-time vocal pitch correction and harmony generation plug
 
 - **Auto Mode**: Scale-aware pitch correction with adjustable speed, amount, and character
 - **Graphic Mode**: graphical curve editor for manual pitch editing
-- **Harmony Engine**: 21 harmony types with formant-preserved pitch shifting (up to 4 voices)
+- **Harmony Engine**: 22 harmony options (None + 21 harmony types) with formant-preserved pitch shifting (up to 4 voices)
+- **Guided tours**: an onboarding tour on first launch plus five advanced guides, replayable from the gear menu
 - **ARA2 Integration**: DAW timeline sync — reads key/scale, time signature, and playhead
-- **Cross-platform**: Windows (VST3/CLAP), macOS (VST3/AU/CLAP), Linux (VST3/CLAP)
+- **Cross-platform**: Windows (VST3/Standalone), macOS (VST3/AU/Standalone)
 
 ---
 
@@ -37,14 +38,22 @@ OpenVoxTuner is a **real-time vocal pitch correction and harmony generation plug
 - **Scale quantization** with 14 built-in scales + custom scale editor
 - **Speed control** (0-200ms) for natural to hard-tuned sound
 - **Amount control** (0-100%) for blending corrected/original signal
-- **Correction modes**: Transparent (gentle) vs Modern (aggressive)
+- **Correction modes**: Transparent (gentle), Modern (aggressive) or Hard Tune (instant, robotic locking)
 
 ### Harmony Engine
-- **21 harmony types**: intervals, triads, vocal stacks, octaves
+- **22 harmony options** (None + 21 harmony types): intervals, triads, vocal stacks, octaves
 - **Use Voice mode**: pitch-shifted live vocal (formant-preserved)
 - **Synth mode**: 6 tone colors (Choir, Organ, etc.) with tone color parameter
 - **Voice-type aware**: Bass, Baritone, Tenor, Alto, Soprano, Universal
+- **Measured tessitura**: Voice Type Mode *Suggest* shows the detected register; *Auto* applies it automatically
 - **Independent formant shift** (±5 semitones) per voice
+
+### Effects & Mixing
+- **Lead effects**: Noise Gate, Stereo Doubler, upward Compressor and Formant processing
+- **De-Esser** on the lead bus, **Saturation** (Drive + Warmth) on the master bus
+- **Tempo-synced ping-pong Delay** locked to the host/ARA/standalone tempo, dotted divisions included
+- **Shared reverbs** (Room + Hall) fed by per-voice sends, with sidechain ducking that dips the returns — and the delay echoes — under the voice
+- **True-peak limiter** on the output (−1 dBFS, 4× oversampled detection)
 
 ### ARA2 Integration
 - Key/scale read from the DAW timeline (ARA2) or detected from audio
@@ -58,16 +67,13 @@ OpenVoxTuner is a **real-time vocal pitch correction and harmony generation plug
 
 ```bash
 # 1. Download your platform
-Windows:  VST3 / CLAP / Standalone (~45 MB)
-macOS:    VST3 / AU / CLAP / Standalone (~52 MB)
-Linux:    VST3 / CLAP / Standalone (~48 MB)
+Windows:  VST3 / Standalone (~45 MB)
+macOS:    VST3 / AU / Standalone (~52 MB)
 
 # 2. Install
 Windows:  Copy .vst3 to C:\Program Files\Common Files\VST3\
-          Copy .clap to C:\Program Files\Common Files\CLAP\
 macOS:    Copy .vst3 to ~/Library/Audio/Plug-Ins/VST3/
           Copy .component to ~/Library/Audio/Plug-Ins/Components/
-Linux:    Copy .vst3 to ~/.vst3/ or /usr/lib/vst3/
 
 # 3. Load in your DAW
 - Insert on vocal track

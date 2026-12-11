@@ -84,6 +84,8 @@ Constrains the pitch-detection range to a specific voice so the detector locks o
 | Tenor | 130.81 – 523.25 Hz |
 | Alto | 174.61 – 698.46 Hz |
 | Soprano | 261.63 – 1046.50 Hz |
+Next to the combo, **Voice Type Mode** (`voice_type_mode`: Off / Suggest / Auto) controls who owns the register. **Off** is the manual choice only. **Suggest** measures your tessitura while you sing and shows the detected register in a badge under Voice Type — pick that register in the combo to apply it; the badge itself never changes a parameter. **Auto** applies a stable, confident estimate for you (the measurement is authoritative while Auto is on).
+
 
 ### Latency Mode
 

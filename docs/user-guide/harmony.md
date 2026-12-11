@@ -101,7 +101,7 @@ This mode is great when you want a smooth, pad-like backing that doesn't need to
 
 ## Stereo Doubler
 
-The **Double Amount** knob thickens the *corrected lead itself* — it is not a harmony voice, and it keeps working when Harmony is switched off. It lives in the **Effects** block, second row next to **Formant**, built exactly like its neighbours: a power button carrying the name **Doubler**, and the knob below it. Switching the power button off greys the knob and stops the copy; **the amount keeps its value**, so switching back on re-arms the effect at the same level. There are two parameters, `Double Enable` (on/off) and `Double Amount` (0 – 100 %), just like Reverb has `Reverb Enable` + `Reverb Mix`.
+The **Double Amount** knob thickens the *corrected lead itself* — it is not a harmony voice, and it keeps working when Harmony is switched off. It lives in the **Effects** block, second row next to **Formant**, built exactly like its neighbours: a power button carrying the name **Doubler**, and the knob below it. Switching the power button off greys the knob and stops the copy; **the amount keeps its value**, so switching back on re-arms the effect at the same level. There are two parameters, `Double Enable` (on/off) and `Double Amount` (0 – 100 %).
 
 It blends in one copy of the lead that combines three classic doubling ingredients:
 
