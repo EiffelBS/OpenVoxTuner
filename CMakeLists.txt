@@ -91,10 +91,11 @@ include(FetchContent)
 # Waveform/OutputFrame, so consumer TUs compile juce_audio_utils - already linked by both plugin targets, and the
 # tests target builds unchanged against it (measured). The pin must stay at or above the newest feature used, and
 # adding components is a patch bump. v0.93.11 adds ebs::GuidedTour, consumed by
-# the first-launch onboarding (#136).
+# the first-launch onboarding (#136); v0.93.12 adds its targetSubRect anchor
+# (Live tour legend step).
 FetchContent_Declare(eiffelbs-ui
     GIT_REPOSITORY https://github.com/EiffelBS/eiffelbs-ui.git
-    GIT_TAG        v0.93.11
+    GIT_TAG        v0.93.12
     GIT_SHALLOW    TRUE)
 FetchContent_MakeAvailable(eiffelbs-ui)
 

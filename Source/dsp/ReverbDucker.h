@@ -20,7 +20,8 @@ namespace ovtdsp
      * gate closed, and it stayed motionless while the singer was singing -- the
      * exact opposite of what a ducker does. Here the key is the corrected lead
      * voice itself, before the lead bus effects (so delay echoes cannot re-trigger
-     * it), and the gain it produces is applied to the two rooms' returns:
+     * it), and the gain it produces is applied to the two rooms' returns and the
+     * tempo delay's wet mix:
      *
      *   - the room dips while the lead is singing, so long tails never mask the
      *     consonants;

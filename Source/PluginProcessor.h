@@ -550,7 +550,7 @@ private:
     std::atomic<float>* leadHallSendParam = nullptr;        // Lead -> HALL amount (0-1)
     std::atomic<float>* harmonyRoomSendParam = nullptr;     // Harmony -> ROOM amount (0-1)
     std::atomic<float>* harmonyHallSendParam = nullptr;     // Harmony -> HALL amount (0-1)
-    std::atomic<float>* reverbDuckDepthParam = nullptr;     // Sidechain ducker depth on both returns (0-1)
+    std::atomic<float>* reverbDuckDepthParam = nullptr;     // Sidechain ducker depth: both room returns + delay wet (0-1)
     std::atomic<float>* outputTrimParam = nullptr;      // Master output trim (-12..+12 dB)
     std::atomic<float>* limiterEnableParam = nullptr;   // Master limiter on/off
     std::atomic<float>* noiseGateEnableParam = nullptr;    // Noise gate on/off
