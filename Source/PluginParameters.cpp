@@ -422,9 +422,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout (bool 
                       // UI waveform display type: 0 = Line, 1 = Mirror, 2 = Spectral (default)
                       , std::make_unique<juce::AudioParameterInt> (
                             "ui_waveform_type", "Waveform Display Type", 0, 2, 2)
-                      // UI auto-center pitch display (0 = off, 1 = on, default 0)
+                      // UI auto-center pitch display (0 = off, 1 = on, default 1:
+                      // the view follows the sung pitch unless the user turns
+                      // it off in the menu - the menu is the only toggle)
                       , std::make_unique<juce::AudioParameterInt> (
-                            "ui_auto_center", "Auto-Center Pitch", 0, 1, 0)
+                            "ui_auto_center", "Auto-Center Pitch", 0, 1, 1)
                       // Visualizer zoom range (Hz, log scale)
                       , std::make_unique<juce::AudioParameterFloat> (
                             "viz_fmin", "Visualizer Min Hz",

@@ -88,3 +88,8 @@ Human verdict: perfect - continuous curve end to end, discreet behind the traces
 ## Auto-center toggled by the menu only (UI.32)
 
 Human decision after UI.28: auto-center activation must come from the wrench menu only, never from a gesture. Removed the six internal autoCenter=false sites (mouse wheel, zoom in/out buttons, scroll up/down buttons, reset view); setAutoCenter (menu toggle + APVTS restore at editor creation) is now the only writer. Consequences: zoom (wheel/pinch/buttons) changes the range while recentering keeps following the pitch - exactly what pinch already did; manual scroll is overridden while auto-center is on; the ui_auto_center parameter (default 0 = off, AudioParameterInt in PluginParameters.cpp) can no longer diverge from the internal state across editor reopen. Human verdict: correct behaviour. Tests 234 OK / 0 FAILED.
+
+## Badge mojibake fix + auto-center default on (UI.33)
+
+- Tessitura badge showed CJK garbage after "Detected:" (e.g. a Bass suggestion). Cause: juce::String::formatted routes through _vsnwprintf on Windows, where %s expects a wchar_t* - the UTF-8 register name (CharPointer) was read as UTF-16LE, producing unrelated CJK codepoints from the raw bytes. It was the only formatted() call in the codebase. Replaced with a direct String::replace of the %s placeholder (all six locales use %s). Human verdict: badge readable again ("Detected: Bass (E2-E4)").
+- ui_auto_center default 0 -> 1: fresh sessions now start with the pitch-following view; the menu remains the only toggle (UI.32) and existing saved states keep their persisted value. Tests 234 OK / 0 FAILED.

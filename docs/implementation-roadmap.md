@@ -753,6 +753,10 @@ Validation (UI.31): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; hu
 
 Validation (UI.32): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; human visual pass (menu enables, zoom/scroll/reset no longer disable). Details in docs/changelog/changelog-2026-12-11.md.
 
+- [x] **UI.33 (Badge mojibake fix + auto-center default on, 2026-12-11)** - the tessitura badge rendered CJK garbage after "Detected:" because juce::String::formatted is _vsnwprintf-backed on Windows, where %s expects wchar_t* and the UTF-8 register name was read as UTF-16LE. Now a direct String::replace of the %s placeholder (the format strings use %s in all six locales). Also: ui_auto_center default raised 0 -> 1, so fresh sessions start with the pitch-following view (saved states keep their value; the menu stays the only toggle). Human verdict: badge readable, defaults as intended.
+
+Validation (UI.33): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; human visual pass (badge reads "Detected: Bass (E2-E4)" etc.). Details in docs/changelog/changelog-2026-12-11.md.
+
 ### 8y. Soft saturation on the master output (drive + warmth, 2026-10-16)
 
 The master bus gets its first effect: a soft clipper with a warm corner, named **Drive** and

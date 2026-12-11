@@ -2945,8 +2945,11 @@ void OpenVoxTunerAudioProcessorEditor::updateTessitureBadge()
     if (suggestion >= 0)
     {
         const juce::String registerName = voiceTypeBox.getItemText (suggestion + 1); // combo ids are 1-based
-        line = juce::String::formatted (ovt::tr (ovt::Keys::kVoiceTypeDetectedFormat),
-                                        registerName.getCharPointer());
+        // NOTE: not juce::String::formatted with %s - on Windows that path
+        // is _vsnwprintf, where %s expects a wchar_t* and reads the UTF-8
+        // bytes as UTF-16 (the CJK garbage seen in the badge). Replace the
+        // placeholder directly instead.
+        line = ovt::tr (ovt::Keys::kVoiceTypeDetectedFormat).replace ("%s", registerName);
     }
 
     // The layout reserves the badge row only when it carries text. Visibility is owned by
