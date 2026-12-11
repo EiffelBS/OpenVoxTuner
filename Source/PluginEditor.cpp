@@ -1069,6 +1069,8 @@ void OpenVoxTunerAudioProcessorEditor::createMenuButton()
                 guidesMenu.addItem (ovt::tr (ovt::Keys::kTourMenuAb),      [this] { startTour (1); });
                 guidesMenu.addItem (ovt::tr (ovt::Keys::kTourMenuEffects), [this] { startTour (2); });
                 guidesMenu.addItem (ovt::tr (ovt::Keys::kTourMenuTuning),  [this] { startTour (3); });
+                guidesMenu.addItem (ovt::tr (ovt::Keys::kTourMenuHarmony), [this] { startTour (4); });
+                guidesMenu.addItem (ovt::tr (ovt::Keys::kTourMenuLive),    [this] { startTour (5); });
                 interfaceMenu.addSubMenu (ovt::tr (ovt::Keys::kTourMenuGuides), guidesMenu);
             }
 
@@ -3598,12 +3600,31 @@ std::vector<ebs::GuidedTour::Step> OpenVoxTunerAudioProcessorEditor::buildTourSt
             { &vibratoPreserveSlider, ovt::tr (ovt::Keys::kTourTun3Title), ovt::tr (ovt::Keys::kTourTun3Body) },
         };
 
+        case 4:  return {
+            { &harmonyEnableButton,   ovt::tr (ovt::Keys::kTourHarm1Title), ovt::tr (ovt::Keys::kTourHarm1Body) },
+            { &harmonyTypeBox,        ovt::tr (ovt::Keys::kTourHarm2Title), ovt::tr (ovt::Keys::kTourHarm2Body) },
+            { &harmonyFollowLeadButton, ovt::tr (ovt::Keys::kTourHarm3Title), ovt::tr (ovt::Keys::kTourHarm3Body) },
+            { &harmonyGainMatchButton,  ovt::tr (ovt::Keys::kTourHarm4Title), ovt::tr (ovt::Keys::kTourHarm4Body) },
+            { &harmonyGainSlider,     ovt::tr (ovt::Keys::kTourHarm5Title), ovt::tr (ovt::Keys::kTourHarm5Body) },
+        };
+
+        case 5:  return {
+            { pitchVisualizer.get(),  ovt::tr (ovt::Keys::kTourLive1Title), ovt::tr (ovt::Keys::kTourLive1Body) },
+            { &pitchVisualizer->getPianoKeyboard(), ovt::tr (ovt::Keys::kTourLive2Title), ovt::tr (ovt::Keys::kTourLive2Body) },
+            { pitchVisualizer.get(),  ovt::tr (ovt::Keys::kTourLive3Title), ovt::tr (ovt::Keys::kTourLive3Body),
+              pitchVisualizer->getHeaderStripRect(), true },
+            { pitchVisualizer.get(),  ovt::tr (ovt::Keys::kTourLive4Title), ovt::tr (ovt::Keys::kTourLive4Body),
+              pitchVisualizer->getLegendPanelRect(), true },
+            { pitchVisualizer.get(),  ovt::tr (ovt::Keys::kTourLive5Title), ovt::tr (ovt::Keys::kTourLive5Body) },
+        };
+
         default: return {
             { tabSwitch.get(),       ovt::tr (ovt::Keys::kTourStep1Title), ovt::tr (ovt::Keys::kTourStep1Body) },
             { &keyBox,               ovt::tr (ovt::Keys::kTourStep2Title), ovt::tr (ovt::Keys::kTourStep2Body) },
             { &speedSlider,          ovt::tr (ovt::Keys::kTourStep3Title), ovt::tr (ovt::Keys::kTourStep3Body) },
             { &harmonyEnableButton,  ovt::tr (ovt::Keys::kTourStep4Title), ovt::tr (ovt::Keys::kTourStep4Body) },
             { curveEditor.get(),     ovt::tr (ovt::Keys::kTourStep5Title), ovt::tr (ovt::Keys::kTourStep5Body) },
+            { &menuButton,           ovt::tr (ovt::Keys::kTourStep6Title), ovt::tr (ovt::Keys::kTourStep6Body) },
         };
     }
 }
@@ -3645,6 +3666,13 @@ void OpenVoxTunerAudioProcessorEditor::startTour (int tourId)
                 case 3:  // tuning: humanize/vibrato live in the expanded correction zone
                     if (index >= 1)
                         correctionFrame.setExpanded (true);
+                    break;
+                case 4:  // harmony: level/blend knobs live in the open zone
+                    if (index >= 4)
+                        harmonyFrame.setExpanded (true);
+                    break;
+                case 5:  // live visualizer tour lives on the Live tab
+                    tabbedComponent.setCurrentTabIndex (0);
                     break;
                 default:
                     break;

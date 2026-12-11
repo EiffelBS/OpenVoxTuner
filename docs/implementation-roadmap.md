@@ -749,6 +749,10 @@ Validation (UI.30): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; hu
 
 Validation (UI.31): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; human visual pass (Spectral curve smooth and continuous including the low end, discreet grey behind traces). Details in docs/changelog/changelog-2026-12-11.md.
 
+- [x] **UI.36 (#136 tour refinements + delay ducking, 2026-12-11)** - human feedback round: Gain Match step loses its formula in all six locales (no maths in tour text); the Live tour meter step spotlights the visualizer header strip (badge + cents deviation, via the new getHeaderStripRect + GuidedTour targetSubRect) instead of the unrelated limiter meter; the onboarding tour gains a final step on the gear button pointing at the Advanced guides submenu. Also: the shared-room ducker gain now scales the delay wet mix as well (key already taken pre-effects, so echoes cannot retrigger it; depth 0 unchanged) - human decision, echoes under a sung voice were disturbing. Human verdict: all confirmed working.
+
+Validation (UI.36): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; human visual/audible pass (tour texts/anchors, delay ducking under voice). Details in docs/changelog/changelog-2026-12-11.md.
+
 - [x] **UI.32 (Auto-center toggled by the menu only, 2026-12-11)** - human decision: activation/deactivation belongs to the wrench menu alone, never to a gesture. Removed the six internal autoCenter=false sites (mouse wheel, zoom in/out, scroll up/down, reset view); setAutoCenter (menu toggle + ui_auto_center restore at editor creation, parameter default 0 = off) is the only writer now. Zoom keeps auto-center (range changes, recentering follows, as pinch already did), manual scroll is overridden while it is on, and the parameter can no longer diverge from the internal state across editor reopen. Human verdict: correct behaviour.
 
 Validation (UI.32): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; human visual pass (menu enables, zoom/scroll/reset no longer disable). Details in docs/changelog/changelog-2026-12-11.md.

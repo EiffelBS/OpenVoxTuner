@@ -83,6 +83,17 @@ namespace ui
         /// Accessor to the built-in piano keyboard (R2.2 fix).
         PianoKeyboard& getPianoKeyboard() { return pianoKeyboard; }
 
+        /** Legend panel rect in local coords (tour anchor, #136): mirrors
+            the paint-time computation (160x68 at the plot bottom-right). */
+        juce::Rectangle<int> getLegendPanelRect() const { return { getWidth() - 164, getHeight() - 72, 160, 68 }; }
+
+        /** Header strip rect in local coords (tour anchor, #136): mirrors
+            the paint-time header height (badge + tuning readout live there). */
+        juce::Rectangle<int> getHeaderStripRect() const
+        {
+            return { 0, 0, getWidth(), juce::jmin (50, getHeight() / 4) };
+        }
+
         /// Export the visualizer as an image file.
         /// @param filePath  destination file path (.png or .jpg)
         /// @return          true if the image was saved successfully

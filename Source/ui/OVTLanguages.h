@@ -91,6 +91,8 @@ namespace ovt
         static const char* kTourStep4Body        = "tour.step4_body";
         static const char* kTourStep5Title       = "tour.step5_title";
         static const char* kTourStep5Body        = "tour.step5_body";
+        static const char* kTourStep6Title       = "tour.step6_title";
+        static const char* kTourStep6Body        = "tour.step6_body";
         static const char* kTourMenuGuides       = "tour.menu_guides";
         static const char* kTourMenuAb           = "tour.menu_ab";
         static const char* kTourMenuEffects      = "tour.menu_effects";
@@ -115,6 +117,28 @@ namespace ovt
         static const char* kTourTun2Body         = "tour.tun2_body";
         static const char* kTourTun3Title        = "tour.tun3_title";
         static const char* kTourTun3Body         = "tour.tun3_body";
+        static const char* kTourMenuHarmony      = "tour.menu_harmony";
+        static const char* kTourMenuLive         = "tour.menu_live";
+        static const char* kTourHarm1Title       = "tour.harm1_title";
+        static const char* kTourHarm1Body        = "tour.harm1_body";
+        static const char* kTourHarm2Title       = "tour.harm2_title";
+        static const char* kTourHarm2Body        = "tour.harm2_body";
+        static const char* kTourHarm3Title       = "tour.harm3_title";
+        static const char* kTourHarm3Body        = "tour.harm3_body";
+        static const char* kTourHarm4Title       = "tour.harm4_title";
+        static const char* kTourHarm4Body        = "tour.harm4_body";
+        static const char* kTourHarm5Title       = "tour.harm5_title";
+        static const char* kTourHarm5Body        = "tour.harm5_body";
+        static const char* kTourLive1Title       = "tour.live1_title";
+        static const char* kTourLive1Body        = "tour.live1_body";
+        static const char* kTourLive2Title       = "tour.live2_title";
+        static const char* kTourLive2Body        = "tour.live2_body";
+        static const char* kTourLive3Title       = "tour.live3_title";
+        static const char* kTourLive3Body        = "tour.live3_body";
+        static const char* kTourLive4Title       = "tour.live4_title";
+        static const char* kTourLive4Body        = "tour.live4_body";
+        static const char* kTourLive5Title       = "tour.live5_title";
+        static const char* kTourLive5Body        = "tour.live5_body";
         static const char* kMenuConfirmReset   = "menu.confirm_reset";
         static const char* kMenuCancel         = "menu.cancel";
         static const char* kMenuDebugWindow    = "menu.debug_window";
@@ -580,6 +604,30 @@ namespace ovt
             { kTourMenuAb, "A/B and morph" },
             { kTourMenuEffects, "Effects and sends" },
             { kTourMenuTuning, "Advanced tuning" },
+            { kTourMenuHarmony, "Harmony block" },
+            { kTourMenuLive, "Live visualizer" },
+            { kTourHarm1Title, "Harmony on/off" },
+            { kTourHarm1Body, "This block adds harmony voices to your singing. Power it on, then choose how they follow you below." },
+            { kTourHarm2Title, "22 voicings" },
+            { kTourHarm2Body, "From a single third below or above to full triads and octave stacks - 22 voicings in all. The type also decides how many voices follow you." },
+            { kTourHarm3Title, "Follow the lead" },
+            { kTourHarm3Body, "When on, the harmony voices inherit your lead correction character (vibrato, humanize) instead of staying locked to the scale grid, so they move with you." },
+            { kTourHarm4Title, "Gain match" },
+            { kTourHarm4Body, "Scales the harmony mix down as voices are added, so total loudness stays close to the dry voice. Turn it off for the natural additive boost." },
+            { kTourHarm5Title, "Level and blend" },
+            { kTourHarm5Body, "Volume sets the harmony bus level; Blend (its neighbour) balances the lead voice against the harmonies in the mix." },
+            { kTourLive1Title, "Reading the sung lines" },
+            { kTourLive1Body, "Red is the pitch you sing, green is the corrected output, blue are the harmony voices. Time flows right-to-left: the newest sound is on the right edge. The horizontal grid lines are the notes of your scale." },
+            { kTourLive2Title, "The piano strip" },
+            { kTourLive2Body, "The strip on the left shows the pitch classes of your scale. The coloured markers on it show where your sung pitch and the corrected pitch currently sit." },
+            { kTourLive3Title, "Note badge and tuning meter" },
+            { kTourLive3Body, "In the header strip above the plot: the badge names the sung note and the corrected target, with the current deviation in cents." },
+            { kTourLive4Title, "The legend box" },
+            { kTourLive4Body, "Bottom-right readout: the colour key for the lines, mouse hints, and your tuning statistics - percentage in tune and average deviation in cents over the last seconds." },
+            { kTourLive5Title, "Zoom and scroll" },
+            { kTourLive5Body, "Mouse wheel scrolls the view vertically, Ctrl+wheel zooms (pinch zooms on trackpads). The header buttons do the same. With Auto-Center on (in the menu), the view follows your pitch." },
+            { kTourStep6Title, "Advanced guides" },
+            { kTourStep6Body, "The gear menu's Interface submenu also holds longer guides: A/B and morph, effects and sends, advanced tuning, the harmony block and this visualizer. Replay any of them any time." },
             { kTourAb1Title, "Two sound slots" },
             { kTourAb1Body, "Buttons A and B each store a complete state of your sound. Click one to hear its version instantly - the slot you leave is saved automatically first, so edits are never lost." },
             { kTourAb2Title, "Compare, then store" },
@@ -1027,6 +1075,30 @@ namespace ovt
             { kTourMenuAb, "A/B et morph" },
             { kTourMenuEffects, "Effets et sends" },
             { kTourMenuTuning, "Tuning avancé" },
+            { kTourMenuHarmony, "Bloc Harmonies" },
+            { kTourMenuLive, "Visualiseur Live" },
+            { kTourHarm1Title, "Harmonies on/off" },
+            { kTourHarm1Body, "Ce bloc ajoute des voix d'harmonie à votre chant. Activez-le, puis choisissez ci-dessous comment elles vous suivent." },
+            { kTourHarm2Title, "22 combinaisons" },
+            { kTourHarm2Body, "D'une tierce simple ci-dessous ou ci-dessus aux triades complètes et aux empilements d'octaves — 22 combinaisons au total. Le type détermine aussi combien de voix vous suivent." },
+            { kTourHarm3Title, "Suivre la voix lead" },
+            { kTourHarm3Body, "Quand il est actif, les voix d'harmonie héritent du caractère de correction de votre voix lead (vibrato, humanize) au lieu de rester verrouillées sur la grille, et bougent avec vous." },
+            { kTourHarm4Title, "Égalisation de gain" },
+            { kTourHarm4Body, "Réduit le mix d'harmonies à mesure que des voix s'ajoutent, pour garder un niveau total proche de la voix sèche. Désactivez-le pour le boost additif naturel." },
+            { kTourHarm5Title, "Niveau et équilibre" },
+            { kTourHarm5Body, "Volume règle le niveau du bus d'harmonies ; Blend (le bouton voisin) équilibre la voix lead et les harmonies dans le mix." },
+            { kTourLive1Title, "Lire les lignes chantées" },
+            { kTourLive1Body, "Le rouge est la hauteur que vous chantez, le vert la sortie corrigée, le bleu les voix d'harmonie. Le temps défile de droite à gauche : le son le plus récent est au bord droit. Les lignes horizontales de la grille sont les notes de votre gamme." },
+            { kTourLive2Title, "Le strip piano" },
+            { kTourLive2Body, "Le strip à gauche montre les classes de hauteur de votre gamme. Les marqueurs colorés indiquent où se situent votre hauteur chantée et la hauteur corrigée." },
+            { kTourLive3Title, "Badge de note et écart" },
+            { kTourLive3Body, "Dans la bande d'en-tête au-dessus du tracé : le badge nomme la note chantée et la cible corrigée, avec l'écart courant en cents." },
+            { kTourLive4Title, "L'encart légende" },
+            { kTourLive4Body, "Lecture en bas à droite : le code couleur des lignes, les aides souris, et vos statistiques d'accord — pourcentage dans le ton et écart moyen en cents sur les dernières secondes." },
+            { kTourLive5Title, "Zoom et défilement" },
+            { kTourLive5Body, "La molette défile la vue verticalement, Ctrl+molette zoome (le pinch zoome sur trackpad). Les boutons de l'en-tête font de même. Avec Auto-Center activé (menu), la vue suit votre hauteur." },
+            { kTourStep6Title, "Guides avancés" },
+            { kTourStep6Body, "Le sous-menu Interface du menu gear contient aussi des guides plus longs : A/B et morph, effets et sends, tuning avancé, le bloc Harmonies et ce visualiseur. Rejouez-les à tout moment." },
             { kTourAb1Title, "Deux slots de son" },
             { kTourAb1Body, "Les boutons A et B stockent chacun un état complet de votre son. Cliquez pour entendre la version correspondante instantanément — le slot quitté est sauvegardé automatiquement, sans perte d'édition." },
             { kTourAb2Title, "Comparer, puis stocker" },
@@ -1469,6 +1541,30 @@ namespace ovt
             { kTourMenuAb, "A/B und Morph" },
             { kTourMenuEffects, "Effekte und Sends" },
             { kTourMenuTuning, "Erweitertes Tuning" },
+            { kTourMenuHarmony, "Harmonie-Block" },
+            { kTourMenuLive, "Live-Visualizer" },
+            { kTourHarm1Title, "Harmonien ein/aus" },
+            { kTourHarm1Body, "Dieser Block fügt Ihrer Stimme Harmoniestimmen hinzu. Schalten Sie ihn ein und wählen Sie unten, wie sie Ihnen folgen." },
+            { kTourHarm2Title, "22 Varianten" },
+            { kTourHarm2Body, "Von einer einzelnen Terz unter- oder oberhalb bis zu vollen Dreiklängen und Oktavstapeln – insgesamt 22 Varianten. Der Typ bestimmt auch, wie viele Stimmen Ihnen folgen." },
+            { kTourHarm3Title, "Lead folgen" },
+            { kTourHarm3Body, "Wenn aktiv, erben die Harmoniestimmen den Korrekturcharakter Ihrer Lead-Stimme (Vibrato, Humanize), statt am Skalenraster zu kleben, und bewegen sich mit Ihnen." },
+            { kTourHarm4Title, "Gain Match" },
+            { kTourHarm4Body, "Skaliert den Harmonie-Mix mit jeder zusätzlichen Stimme herunter, sodass die Gesamtlautstärke nahe der trockenen Stimme bleibt. Schalten Sie es für den natürlichen additiven Boost aus." },
+            { kTourHarm5Title, "Level und Blend" },
+            { kTourHarm5Body, "Volume stellt den Pegel des Harmonie-Busses ein; Blend (der Nachbarregler) balanciert Lead und Harmonien im Mix." },
+            { kTourLive1Title, "Die Gesangslinien lesen" },
+            { kTourLive1Body, "Rot ist die von Ihnen gesungene Tonhöhe, Grün das korrigierte Ausgangssignal, Blau die Harmoniestimmen. Die Zeit fließt von rechts nach links: Der neueste Sound ist am rechten Rand. Die horizontalen Rasterlinien sind die Noten Ihrer Skala." },
+            { kTourLive2Title, "Die Klaviaturleiste" },
+            { kTourLive2Body, "Die Leiste links zeigt die Tonklassen Ihrer Skala. Die farbigen Markierungen zeigen, wo Ihre gesungene Tonhöhe und die korrigierte Tonhöhe gerade sitzen." },
+            { kTourLive3Title, "Notenbadge und Stimm-Anzeige" },
+            { kTourLive3Body, "Im Kopfstreifen über dem Plot: Das Badge nennt die gesungene Note und das korrigierte Ziel nebeneinander, mit der aktuellen Abweichung in Cent." },
+            { kTourLive4Title, "Die Legendenbox" },
+            { kTourLive4Body, "Anzeige unten rechts: Farblegende der Linien, Maus-Hinweise und Ihre Stimm-Statistik – prozentual im Ton und mittlere Abweichung in Cent über die letzten Sekunden." },
+            { kTourLive5Title, "Zoom und Scroll" },
+            { kTourLive5Body, "Mausrad scrollt die Ansicht vertikal, Strg+Mausrad zoomt (Pinch zoomt auf Trackpads). Die Kopf-Buttons tun dasselbe. Mit aktiviertem Auto-Center (Menü) folgt die Ansicht Ihrer Tonhöhe." },
+            { kTourStep6Title, "Erweiterte Anleitungen" },
+            { kTourStep6Body, "Das Interface-Untermenü des Zahnrad-Menüs enthält auch längere Anleitungen: A/B und Morph, Effekte und Sends, erweitertes Tuning, den Harmonie-Block und diesen Visualizer. Spielen Sie sie jederzeit erneut ab." },
             { kTourAb1Title, "Zwei Sound-Slots" },
             { kTourAb1Body, "Die Tasten A und B speichern jeweils einen vollständigen Zustand Ihres Sounds. Klicken Sie eine an, um ihre Version sofort zu hören – der verlassene Slot wird vorher automatisch gespeichert, keine Bearbeitung geht verloren." },
             { kTourAb2Title, "Vergleichen, dann speichern" },
@@ -1910,6 +2006,30 @@ namespace ovt
             { kTourMenuAb, "A/B y morph" },
             { kTourMenuEffects, "Efectos y sends" },
             { kTourMenuTuning, "Afinación avanzada" },
+            { kTourMenuHarmony, "Bloque de armonías" },
+            { kTourMenuLive, "Visualizador en vivo" },
+            { kTourHarm1Title, "Armonías on/off" },
+            { kTourHarm1Body, "Este bloque añade voces de armonía a su canto. Actívelo y elija debajo cómo le siguen." },
+            { kTourHarm2Title, "22 formas" },
+            { kTourHarm2Body, "Desde una sola tercera por debajo o por encima hasta tríadas completas y apilamientos de octavas: 22 formas en total. El tipo también decide cuántas voces le siguen." },
+            { kTourHarm3Title, "Seguir a la voz principal" },
+            { kTourHarm3Body, "Cuando está activado, las voces de armonía heredan el carácter de corrección de su voz principal (vibrato, humanize) en lugar de quedarse fijas en la rejilla, y se mueven con usted." },
+            { kTourHarm4Title, "Gain Match" },
+            { kTourHarm4Body, "Escala la mezcla de armonías a medida que se añaden voces, para que el nivel total se mantenga cerca de la voz seca. Desactívelo para el refuerzo aditivo natural." },
+            { kTourHarm5Title, "Nivel y mezcla" },
+            { kTourHarm5Body, "Volume ajusta el nivel del bus de armonías; Blend (la perilla vecina) equilibra la voz principal frente a las armonías en la mezcla." },
+            { kTourLive1Title, "Leer las líneas cantadas" },
+            { kTourLive1Body, "El rojo es la altura que usted canta, el verde la salida corregida, el azul las voces de armonía. El tiempo fluye de derecha a izquierda: el sonido más reciente está en el borde derecho. Las líneas horizontales de la rejilla son las notas de su escala." },
+            { kTourLive2Title, "La tira de piano" },
+            { kTourLive2Body, "La tira de la izquierda muestra las clases de altura de su escala. Los marcadores de colores indican dónde están su altura cantada y la altura corregida." },
+            { kTourLive3Title, "Insignia de nota y afinación" },
+            { kTourLive3Body, "En la franja superior sobre el gráfico: la insignia nombra la nota cantada y el objetivo corregido, con la desviación actual en cents." },
+            { kTourLive4Title, "El cuadro de leyenda" },
+            { kTourLive4Body, "Lectura abajo a la derecha: código de colores de las líneas, ayudas del ratón y sus estadísticas de afinación — porcentaje afinado y desviación media en cents de los últimos segundos." },
+            { kTourLive5Title, "Zoom y desplazamiento" },
+            { kTourLive5Body, "La rueda desplaza la vista verticalmente, Ctrl+rueda hace zoom (el pellizco hace zoom en trackpads). Los botones del encabezado hacen lo mismo. Con Auto-Center activado (menú), la vista sigue su altura." },
+            { kTourStep6Title, "Guías avanzadas" },
+            { kTourStep6Body, "El submenú Interface del menú de engranaje también contiene guías más largas: A/B y morph, efectos y envíos, afinación avanzada, el bloque de armonías y este visualizador. Vuelva a reproducir cualquiera cuando quiera." },
             { kTourAb1Title, "Dos espacios de sonido" },
             { kTourAb1Body, "Los botones A y B guardan cada uno un estado completo de su sonido. Haga clic para escuchar su versión al instante: el espacio que abandona se guarda automáticamente antes, sin perder ediciones." },
             { kTourAb2Title, "Comparar y guardar" },
@@ -2351,6 +2471,30 @@ namespace ovt
             { kTourMenuAb, "A/Bとモーフ" },
             { kTourMenuEffects, "エフェクトとセンド" },
             { kTourMenuTuning, "高度なチューニング" },
+            { kTourMenuHarmony, "ハーモニーブロック" },
+            { kTourMenuLive, "ライブビジュアライザ" },
+            { kTourHarm1Title, "ハーモニーのオン/オフ" },
+            { kTourHarm1Body, "このブロックは歌にハーモニーボイスを加えます。電源を入れて、下でフォローの仕方を選びます。" },
+            { kTourHarm2Title, "22種類のボイシング" },
+            { kTourHarm2Body, "単独の3度の下/上から、完全な三和音やオクターブのスタックまで、全22種類。タイプは追従するボイスの数も決めます。" },
+            { kTourHarm3Title, "リードに追従" },
+            { kTourHarm3Body, "オンの場合、ハーモニーボイスはスケールグリッドに固定されず、リードの補正キャラクター（ビブラート、ヒューマナイズ）を引き継いで一緒に動きます。" },
+            { kTourHarm4Title, "ゲインマッチ" },
+            { kTourHarm4Body, "ボイスが増えるにつれてハーモニーミックスを下げ、合計の音量をドライボイスに近づけます。自然な加算ブーストが欲しい場合はオフにしてください。" },
+            { kTourHarm5Title, "レベルとブレンド" },
+            { kTourHarm5Body, "ボリュームはハーモニーバスのレベルを調整し、ブレンド（隣のノブ）はリードとハーモニーのバランスを取ります。" },
+            { kTourLive1Title, "歌のラインの読み方" },
+            { kTourLive1Body, "赤は歌っているピッチ、緑は補正後の出力、青はハーモニーボイスです。時間は右から左へ流れ、最新の音は右端にあります。水平のグリッドラインはスケールの音符です。" },
+            { kTourLive2Title, "ピアノストリップ" },
+            { kTourLive2Body, "左のストリップはスケールの音クラスを示します。色付きマーカーは、歌ったピッチと補正後のピッチの現在の位置を示します。" },
+            { kTourLive3Title, "ノートバッジとチューニング" },
+            { kTourLive3Body, "プロット上のヘッダーストリップ内では、バッジに歌っている音名と補正後の目標音名が並び、現在のずれ（セント）が表示されます。" },
+            { kTourLive4Title, "レジェンドボックス" },
+            { kTourLive4Body, "右下の表示です。ラインの色分け、マウスのヒント、そして直近数秒のチューニング統計（イン・チューンの割合と平均ずれ（セント））を示します。" },
+            { kTourLive5Title, "ズームとスクロール" },
+            { kTourLive5Body, "マウスホイールでビューを縦スクロール、Ctrl+ホイールでズームします（トラックパッドではピンチでズーム）。ヘッダーのボタンも同じ操作ができます。オートセンター（メニュー）をオンにすると、ビューがピッチに追従します。" },
+            { kTourStep6Title, "上級ガイド" },
+            { kTourStep6Body, "歯車メニューのインターフェースサブメニューには、より長めのガイドもあります：A/Bとモーフ、エフェクトとセンド、高度なチューニング、ハーモニーブロック、そしてこのビジュアライザです。いつでも再生できます。" },
             { kTourAb1Title, "2つのサウンドスロット" },
             { kTourAb1Body, "ボタンAとBは、それぞれサウンドの完全な状態を保存します。クリックするとそのバージョンをすぐに聞けます。離れるスロットは自動で保存されるので、編集が失われません。" },
             { kTourAb2Title, "比較して保存" },
@@ -2792,6 +2936,30 @@ namespace ovt
             { kTourMenuAb, "A/B 与变形" },
             { kTourMenuEffects, "效果与发送" },
             { kTourMenuTuning, "高级调音" },
+            { kTourMenuHarmony, "和声区块" },
+            { kTourMenuLive, "实时可视化" },
+            { kTourHarm1Title, "和声开/关" },
+            { kTourHarm1Body, "此区块为您的演唱添加和声声部。打开电源，然后在下方选择它们如何跟随您。" },
+            { kTourHarm2Title, "22 种和弦选型" },
+            { kTourHarm2Body, "从单个上方或下方三度到完整三和弦与八度堆叠，共 22 种选型。类型也决定有多少声部跟随您。" },
+            { kTourHarm3Title, "跟随主音" },
+            { kTourHarm3Body, "开启时，和声声部继承主音的修正个性（颤音、人性化），而不是锁死在音阶网格上，会随您一同律动。" },
+            { kTourHarm4Title, "增益匹配" },
+            { kTourHarm4Body, "随着声部增加，缩小和声混合，使总音量接近干声。关闭可恢复自然的叠加增益。" },
+            { kTourHarm5Title, "电平与混合" },
+            { kTourHarm5Body, "Volume 调节和声总线的电平；Blend（旁边的旋钮）平衡主音与和声在混音中的比例。" },
+            { kTourLive1Title, "解读演唱线条" },
+            { kTourLive1Body, "红色是您演唱的音高，绿色是修正后的输出，蓝色是和声声部。时间从右向左流动：最新声音在右边缘。水平网格线是音阶的音符。" },
+            { kTourLive2Title, "钢琴条" },
+            { kTourLive2Body, "左侧的琴键条显示音阶的音级。彩色标记显示您演唱的音高与修正后音高当前的位置。" },
+            { kTourLive3Title, "音名徽章与调音" },
+            { kTourLive3Body, "绘图区上方的标题条中：徽章并排标示演唱音名与修正目标音名，并显示当前偏差（音分）。" },
+            { kTourLive4Title, "图例框" },
+            { kTourLive4Body, "右下角读数：线条颜色图例、鼠标提示，以及您的调音统计 — 最近数秒内在调百分比与平均偏差（音分）。" },
+            { kTourLive5Title, "缩放与滚动" },
+            { kTourLive5Body, "鼠标滚轮纵向滚动视图，Ctrl+滚轮缩放（触控板上双指缩放）。标题栏按钮功能相同。开启自动居中（菜单）后，视图会跟随您的音高。" },
+            { kTourStep6Title, "高级指南" },
+            { kTourStep6Body, "齿轮菜单的 Interface 子菜单中还有更长的指南：A/B 与变形、效果与发送、高级调音、和声区块以及此可视化器。随时可重播。" },
             { kTourAb1Title, "两个声音槽位" },
             { kTourAb1Body, "按钮 A 和 B 各自保存声音的完整状态。单击即可立即聆听其版本 — 离开的槽位会先自动保存，编辑不会丢失。" },
             { kTourAb2Title, "对比并存储" },

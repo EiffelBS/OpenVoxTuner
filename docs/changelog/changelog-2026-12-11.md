@@ -85,6 +85,13 @@ Human verdict in between: fluidity very good, but the Spectral bands read as big
 
 Human verdict: perfect - continuous curve end to end, discreet behind the traces. Standalone rebuild 0 errors, tests 234 OK / 0 FAILED.
 
+## Tour refinements + delay ducking (UI.36)
+
+- Harmony tour, Gain Match step: the 1/sqrt(1+N) formula removed from all six locales - no maths in user-facing tour text (human feedback).
+- Live tour meter step re-anchored: it highlighted the LIMITER output meter, which is unrelated; it now spotlights the visualizer header strip (sung/corrected note badge + cents deviation) via the new PitchVisualizer::getHeaderStripRect() and GuidedTour targetSubRect (eiffelbs-ui v0.93.12).
+- Onboarding tour gains a final step anchored on the gear menuButton, pointing to the Advanced guides submenu.
+- Ducking extended to the tempo delay: the shared-room ducker gain (keyed by the pre-effects corrected lead, so echoes still cannot retrigger it) now also scales the delay wet mix per block. Depth 0 leaves behaviour unchanged. Human verdict: echoes duck under the sung voice and bloom between phrases; all tour refinements confirmed. Tests 234 OK / 0 FAILED.
+
 ## Auto-center toggled by the menu only (UI.32)
 
 Human decision after UI.28: auto-center activation must come from the wrench menu only, never from a gesture. Removed the six internal autoCenter=false sites (mouse wheel, zoom in/out buttons, scroll up/down buttons, reset view); setAutoCenter (menu toggle + APVTS restore at editor creation) is now the only writer. Consequences: zoom (wheel/pinch/buttons) changes the range while recentering keeps following the pitch - exactly what pinch already did; manual scroll is overridden while auto-center is on; the ui_auto_center parameter (default 0 = off, AudioParameterInt in PluginParameters.cpp) can no longer diverge from the internal state across editor reopen. Human verdict: correct behaviour. Tests 234 OK / 0 FAILED.
