@@ -146,6 +146,10 @@ namespace ui
         ebs::ScrollMetrics scrollMetrics;
         double scrollLogWindowStartMs = -1.0;
         bool scrollWindowSawSignal = false;
+        double timerLastMs = -1.0;       // hi-res ms of the previous tick (wall-time smoothing)
+        double lastCentsPushMs = -1.0;   // hi-res ms of the last cents-history push
+        double tracePushLastMs = -1.0;   // hi-res ms of the last history push (fractional scroll phase)
+        double tracePushPeriodMs = 33.3; // EMA of the push period (editor feed cadence)
 
         // Theme colours.
         static const juce::Colour kBg;
@@ -179,6 +183,10 @@ namespace ui
         int currentDisplayType = 0;
         void paintWaveformOverlay (juce::Graphics& g, juce::Rectangle<int> plotArea);
 
+        /** #225: stamp a history push (input/output setters) so paint() can
+            phase-shift the traces fractionally between pushes. */
+        void stampTracePush();
+
         // Ring buffer of recent audio samples. The host audio block size is
         // typically < 512 samples, so a single block can never fill the 512-sample
         // FFT window the Spectral view needs. We accumulate recent samples here so
@@ -194,7 +202,7 @@ namespace ui
         float hoverHz = 0.0f;
 
         // === Tuning Statistics ===
-        static constexpr int statsWindowSize = 300;  // ~10 seconds at 30fps
+        static constexpr int statsWindowSize = 300;  // ~10 seconds (cents pushes decimated to 30 Hz in timerCallback)
         juce::Array<float> centsHistory;
         float avgCents = 0.0f;
         float stdDevCents = 0.0f;

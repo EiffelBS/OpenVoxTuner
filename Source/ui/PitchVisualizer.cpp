@@ -90,7 +90,11 @@ namespace ui
         // Allocate the spectral ring buffer (recent audio samples for the FFT view).
         waveformRing.setSize (1, kWaveRingCapacity);
 
-        startTimerHz (30);
+        // #225 retune: request 240 Hz like the CurveEditor (a fresh repaint
+        // request before every presentation vsync; the peer caps paints at
+        // the display rate). Safe only because every smoothing factor in
+        // timerCallback is wall-time-based now - see there.
+        startTimerHz (240);
     }
 
     PitchVisualizer::~PitchVisualizer()
@@ -139,8 +143,21 @@ namespace ui
         }
     }
 
+    void PitchVisualizer::stampTracePush()
+    {
+        const double nowMs = juce::Time::getMillisecondCounterHiRes();
+        if (tracePushLastMs >= 0.0)
+        {
+            const double dtMs = nowMs - tracePushLastMs;
+            if (dtMs >= 5.0 && dtMs <= 200.0)
+                tracePushPeriodMs = tracePushPeriodMs * 0.8 + dtMs * 0.2;
+        }
+        tracePushLastMs = nowMs;
+    }
+
     void PitchVisualizer::pushInputPitch (float hz)
     {
+        stampTracePush();
         if (inputHistory.size() >= historySize) inputHistory.remove (0);
         inputHistory.add (hz);
         latestInputHz = hz;
@@ -148,6 +165,7 @@ namespace ui
 
     void PitchVisualizer::pushOutputPitch (float hz)
     {
+        stampTracePush();
         if (outputHistory.size() >= historySize) outputHistory.remove (0);
         outputHistory.add (hz);
         latestOutputHz = hz;
@@ -581,20 +599,41 @@ namespace ui
             }
         }
 
+        // Fractional scroll phase (#225): history points are pushed at the
+        // editor's 30 Hz rate but painted at presentation rate. Without
+        // this, every point jumps a whole sample spacing (about 13 px at
+        // full width) 30 times a second - the smeared-rectangle trace.
+        // The phase runs 0..1 between pushes, anchored to the actual push
+        // stamps, so the trace translates continuously and wraps exactly
+        // when a push shifts the history by one sample.
+        const double tracePhase = tracePushLastMs >= 0.0
+            ? juce::jlimit (0.0, (juce::Time::getMillisecondCounterHiRes() - tracePushLastMs) / tracePushPeriodMs, 1.0)
+            : 0.0;
+
         // Input pitch curve (red)
         if (inputHistory.size() > 1)
         {
             juce::Path p;
             const float dx = static_cast<float> (plotArea.getWidth()) / static_cast<float> (historySize - 1);
+            const float shiftX = static_cast<float> (dx * tracePhase);
+            float lastY = 0.0f, secondLastY = 0.0f;
+            bool haveLast = false, haveSecond = false, segmentOpen = false;
             for (int i = 0; i < inputHistory.size(); ++i)
             {
                 const float hz = inputHistory[i];
-                if (hz <= 0.0f) continue;
+                if (hz <= 0.0f) { segmentOpen = false; continue; }
                 const float y = plotArea.getY() + hzToY (hz, plotArea.getHeight());
-                const float x = plotArea.getX() + dx * (historySize - inputHistory.size() + i);
-                if (i == 0 || inputHistory[i - 1] <= 0.0f) p.startNewSubPath (x, y);
-                else p.lineTo (x, y);
+                const float x = plotArea.getX() + dx * (historySize - inputHistory.size() + i) - shiftX;
+                if (i == 0 || inputHistory[i - 1] <= 0.0f) { p.startNewSubPath (x, y); haveSecond = false; }
+                else
+                {
+                    p.lineTo (x, y);
+                    if (haveLast) { secondLastY = lastY; haveSecond = true; }
+                }
+                lastY = y; haveLast = true; segmentOpen = true;
             }
+            if (segmentOpen && haveSecond && tracePhase > 0.0)
+                p.lineTo (static_cast<float> (plotArea.getRight()), lastY + (lastY - secondLastY) * static_cast<float> (tracePhase));
             g.setColour (kInputColour);
             g.strokePath (p, juce::PathStrokeType (1.5f));
         }
@@ -604,15 +643,25 @@ namespace ui
         {
             juce::Path p;
             const float dx = static_cast<float> (plotArea.getWidth()) / static_cast<float> (historySize - 1);
+            const float shiftX = static_cast<float> (dx * tracePhase);
+            float lastY = 0.0f, secondLastY = 0.0f;
+            bool haveLast = false, haveSecond = false, segmentOpen = false;
             for (int i = 0; i < outputHistory.size(); ++i)
             {
                 const float hz = outputHistory[i];
-                if (hz <= 0.0f) continue;
+                if (hz <= 0.0f) { segmentOpen = false; continue; }
                 const float y = plotArea.getY() + hzToY (hz, plotArea.getHeight());
-                const float x = plotArea.getX() + dx * (historySize - outputHistory.size() + i);
-                if (i == 0 || outputHistory[i - 1] <= 0.0f) p.startNewSubPath (x, y);
-                else p.lineTo (x, y);
+                const float x = plotArea.getX() + dx * (historySize - outputHistory.size() + i) - shiftX;
+                if (i == 0 || outputHistory[i - 1] <= 0.0f) { p.startNewSubPath (x, y); haveSecond = false; }
+                else
+                {
+                    p.lineTo (x, y);
+                    if (haveLast) { secondLastY = lastY; haveSecond = true; }
+                }
+                lastY = y; haveLast = true; segmentOpen = true;
             }
+            if (segmentOpen && haveSecond && tracePhase > 0.0)
+                p.lineTo (static_cast<float> (plotArea.getRight()), lastY + (lastY - secondLastY) * static_cast<float> (tracePhase));
             g.setColour (kOutputColour);
             g.strokePath (p, juce::PathStrokeType (2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         }
@@ -628,15 +677,25 @@ namespace ui
                 juce::Path p;
                 bool hasAny = false;
                 bool segmentOpen = false;
+                const float shiftX = static_cast<float> (dx * tracePhase);
+                float lastY = 0.0f, secondLastY = 0.0f;
+                bool haveLast = false, haveSecond = false;
                 for (int i = 0; i < h.size(); ++i)
                 {
                     const float hz = h[i];
-                    const float x = plotArea.getX() + dx * (historySize - h.size() + i);
+                    const float x = plotArea.getX() + dx * (historySize - h.size() + i) - shiftX;
                     if (hz <= 0.0f) { segmentOpen = false; continue; }
                     const float y = plotArea.getY() + hzToY (hz, plotArea.getHeight());
-                    if (! segmentOpen) { p.startNewSubPath (x, y); segmentOpen = true; hasAny = true; }
-                    else p.lineTo (x, y);
+                    if (! segmentOpen) { p.startNewSubPath (x, y); segmentOpen = true; hasAny = true; haveSecond = false; }
+                    else
+                    {
+                        p.lineTo (x, y);
+                        if (haveLast) { secondLastY = lastY; haveSecond = true; }
+                    }
+                    lastY = y; haveLast = true;
                 }
+                if (segmentOpen && haveSecond && tracePhase > 0.0)
+                    p.lineTo (static_cast<float> (plotArea.getRight()), lastY + (lastY - secondLastY) * static_cast<float> (tracePhase));
                 if (hasAny)
                 {
                     g.setColour (kHarmonyColour);
@@ -819,11 +878,29 @@ namespace ui
         if (noteInfo.valid || latestOutputHz > 0.0f)
             scrollWindowSawSignal = true;
 
+        // #225 retune: every smoothing factor below is wall-time based, so
+        // the tick cadence no longer changes the feel. Each former per-tick
+        // factor f at 30 Hz becomes 1-exp(-dt/tau) with
+        // tau = -33.3ms/ln(1-f), exact at 30 Hz by construction:
+        // zoom 0.25 -> 116ms, badge 0.20 -> 149ms, pitch smoothing
+        // 0.12 -> 261ms, view follow 0.18 -> 168ms.
+        const double nowMs = juce::Time::getMillisecondCounterHiRes();
+        const double dtSec = timerLastMs >= 0.0
+            ? juce::jmin (juce::jmax ((nowMs - timerLastMs) / 1000.0, 0.0), 0.1) : 0.0;
+        timerLastMs = nowMs;
+        auto approach = [dtSec] (double tauSec)
+        {
+            return static_cast<float> (1.0 - std::exp (-dtSec / tauSec));
+        };
+
         pianoKeyboard.setCurrentPitches (latestInputHz, latestOutputHz);
 
-        // Track cents for statistics
-        if (noteInfo.valid)
+        // Track cents for statistics, decimated to the historical 30 Hz
+        // push rate so the 300-sample window keeps its ~10 s span at the
+        // new tick cadence.
+        if (noteInfo.valid && (lastCentsPushMs < 0.0 || nowMs - lastCentsPushMs >= 33.0))
         {
+            lastCentsPushMs = nowMs;
             if (centsHistory.size() >= statsWindowSize) centsHistory.remove (0);
             centsHistory.add (noteInfo.cents);
             updateStatistics();
@@ -832,7 +909,7 @@ namespace ui
         // Smooth animated zoom/scroll transitions.
         if (animating)
         {
-            const float lerp = 0.25f;
+            const float lerp = approach (0.116);
             fMin += (targetFMin - fMin) * lerp;
             fMax += (targetFMax - fMax) * lerp;
             if (std::abs (fMin - targetFMin) < 0.1f && std::abs (fMax - targetFMax) < 0.1f)
@@ -852,7 +929,7 @@ namespace ui
                                     && noteInfo.targetName != noteInfo.name;
             badgeTargetW = showTarget ? 180.0f : 90.0f;
             badgeTargetSplitX = showTarget ? 90.0f : 90.0f;
-            const float bwLerp = 0.20f;
+            const float bwLerp = approach (0.149);
             badgeAnimW += (badgeTargetW - badgeAnimW) * bwLerp;
             badgeSplitX += (badgeTargetSplitX - badgeSplitX) * bwLerp;
         }
@@ -864,7 +941,7 @@ namespace ui
         {
             // IIR smoothing in log space to absorb vibrato and fast pitch jitter.
             const float targetLogHz = std::log (latestOutputHz);
-            const float smoothCoeff = 0.12f;
+            const float smoothCoeff = approach (0.261);
             smoothedOutputHz += (targetLogHz - smoothedOutputHz) * smoothCoeff;
 
             const float halfRangeLog = (std::log (fMax) - std::log (fMin)) / 2.0f;
@@ -872,7 +949,7 @@ namespace ui
             const float newMax = std::exp (smoothedOutputHz + halfRangeLog);
 
             // Lerp the actual view for fluid movement (matches the zoom animation).
-            const float viewLerp = 0.18f;
+            const float viewLerp = approach (0.168);
             fMin += (newMin - fMin) * viewLerp;
             fMax += (newMax - fMax) * viewLerp;
 
@@ -899,7 +976,6 @@ namespace ui
         // One log line per second while a signal is present. The window
         // always resets via takeSnapshot() (read first, then reset); the
         // line is only written for a window that saw signal.
-        const double nowMs = juce::Time::getMillisecondCounterHiRes();
         if (scrollLogWindowStartMs < 0.0)
         {
             scrollLogWindowStartMs = nowMs;
