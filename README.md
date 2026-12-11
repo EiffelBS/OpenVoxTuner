@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://opensource.org/license/agpl-v3"><img src="https://img.shields.io/badge/License-AGPL_v3-blue.svg?color=3F51B5&style=for-the-badge&label=License&logoColor=000000&labelColor=ececec" alt="License: AGPLv3"></a>
-  <img src="https://img.shields.io/badge/C++-17-blue.svg?style=for-the-badge&logo=cplusplus&logoColor=000000&labelColor=ececec" alt="C++17">
+  <img src="https://img.shields.io/badge/C++-20-blue.svg?style=for-the-badge&logo=cplusplus&logoColor=000000&labelColor=ececec" alt="C++20">
   <img src="https://img.shields.io/badge/JUCE-8-orange.svg?style=for-the-badge&labelColor=ececec" alt="JUCE 8">
   <img src="https://img.shields.io/badge/Platform-Win%20%7C%20Mac-lightgrey.svg?style=for-the-badge&labelColor=ececec" alt="Platform">
   <img src="https://img.shields.io/badge/Format-VST3%20%7C%20AU%20%7C%20Standalone-green.svg?style=for-the-badge&labelColor=ececec" alt="Formats">
@@ -16,7 +16,7 @@
 <h3 align="center">Real-time pitch correction & harmony generation for vocals</h3>
 
 <p align="center">
-  VST3 / AU / Standalone &mdash; built with JUCE 8 (C++17)
+  VST3 / AU / Standalone &mdash; built with JUCE 8 (C++20)
 </p>
 
 <p align="center">
@@ -106,8 +106,8 @@ OpenVoxTuner is distributed as GitHub Releases for each version:
 
 ### Effects
 
-- **Formant Processing** — 3 modes (Legacy, MultiFormant, Allpass) with multiple preservation strategies (LPC cross-synthesis available)
-- **Reverb** — two shared rooms (a short Room and the long Hall) fed by per-voice amounts: switch Lead and/or Harmony on, then set how much of each voice goes to each room. A sidechain ducker dips the rooms under the voice and lets them bloom back between phrases.
+- **Formant Processing** — 3 modes (Legacy, MultiFormant, Allpass) with multiple preservation strategies
+- **Reverb** — two shared rooms (a short Room and the long Hall) fed by per-voice amounts: switch Lead and/or Harmony on, then set how much of each voice goes to each room. A sidechain ducker dips the rooms and the tempo delay echoes under the voice and lets them bloom back between phrases.
 - **De-Esser** — tames sibilance; the band follows the voice type
 - **Saturation** — adds drive and warmth on the output, with the level held automatically
 - **Tempo-synced Delay** — stereo ping-pong echo locked to the tempo (host or ARA), divisions from 1/8 to 1/2 including dotted notes, with mix and feedback
@@ -147,6 +147,7 @@ OpenVoxTuner is distributed as GitHub Releases for each version:
 
 ### Additional
 
+- **Guided tours** — five-step first-launch onboarding tour (replayable from the gear menu, Interface submenu), plus advanced guides for A/B & morph, effects & sends, advanced tuning, the harmony block and the live visualizer, in six languages
 - MIDI note output (generated from detected pitch)
 - MIDI target (incoming MIDI controls correction pitch)
 - Curve presets with card-based gallery UI
@@ -189,14 +190,14 @@ OpenVoxTuner uses AI coding assistants to accelerate development, always under s
 │  │  ├─ PitchVisualizer.*        # Pitch visualisation
 │  │  ├─ PianoKeyboard.*          # Piano keyboard widget
 │  │  ├─ ScaleKeyboardComponent.* # Scale keyboard display
-│  │  ├─ LookAndFeel.*            # Custom look and feel
+│  │  ├─ ScrollMetricsLog.h            # ScrollMetrics log-line helper (#225)
 │  │  ├─ OVTTheme.h               # Theme colours and shared waveform renderer
 │  │  ├─ OVTFonts.h               # Font helpers
 │  │  └─ OVTLanguages.h           # Multi-language translations
 │  ├─ external/presonus/          # PreSonus plugin extensions (Studio One)
 │  ├─ resources/                  # Binary resources (BuildInfo.h.in)
 │  ├─ PluginProcessor.*           # Main audio processor
-│  └─ PluginEditor.*              # Main editor UI
+│  └─ PluginEditor.* (+ split PluginEditor*.cpp sections)              # Main editor UI
 ├─ scripts/                       # Build and development scripts
 │  ├─ build.ps1                   # Windows build
 │  ├─ build_installer.ps1         # Windows installer (Inno Setup)
