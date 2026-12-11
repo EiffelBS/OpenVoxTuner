@@ -406,7 +406,7 @@ namespace ui
         // Ring buffer of recent audio samples so the Spectral (FFT) view always
         // has a >= 512-sample window to compute a spectrum, regardless of the
         // host audio block size.
-        static constexpr int kWaveRingCapacity = 2048;
+        static constexpr int kWaveRingCapacity = 4096;
         juce::AudioBuffer<float> waveformPrevBuffer;  // previous block, for paint-time interpolation (#225)
         ovt::SpectralCache spectralCache;             // cached FFT magnitudes + bar edges (#225)
         double waveformPushLastMs = -1.0;   // hi-res ms of the last waveform push (animation phase)

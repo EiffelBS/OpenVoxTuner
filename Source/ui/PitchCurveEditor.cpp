@@ -180,13 +180,13 @@ namespace ui
                 ? juce::jlimit (0.0, (juce::Time::getMillisecondCounterHiRes() - waveformPushLastMs) / waveformPushPeriodMs, 1.0)
                 : 1.0;
 
-            // The Spectral (FFT) view needs a contiguous >= 512-sample window,
+            // The Spectral (FFT) view needs a contiguous >= 4096-sample window,
             // rebuilt from the ring buffer of recent samples.
             if (currentDisplayType == static_cast<int> (ovt::WaveformDisplayType::Spectral))
             {
                 const int cap = kWaveRingCapacity;
                 const int available = juce::jmin (cap, waveformTotalWritten);
-                if (available >= (1 << 9))
+                if (available >= (1 << 12))
                 {
                     const int tailStart = (waveformRingWritePos - available + cap) % cap;
                     waveformTailBuffer.setSize (1, available, false, false, true);
@@ -1796,7 +1796,7 @@ namespace ui
         waveformBuffer.copyFrom (0, 0, samples, numSamples);
 
         // Append into the ring buffer so the Spectral (FFT) view always has a
-        // >= 512-sample window to compute a spectrum.
+        // >= 4096-sample window to compute a spectrum.
         const int cap = kWaveRingCapacity;
         const int n = juce::jmin (numSamples, cap);
         for (int i = 0; i < n; ++i)

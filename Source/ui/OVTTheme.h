@@ -34,26 +34,25 @@ namespace ovt
      *  @param plotArea    Target rectangle for rendering
      *  @param displayType  Which rendering style to use
      */
-    /** Per-surface Spectral cache (#225): FFT magnitudes and bar bin-edges
-        are recomputed only when new samples arrive (the data changes at the
-        30 Hz push rate, paints run at presentation rate), and successive
-        spectra are interpolated by the push phase so the bars animate
-        continuously instead of stepping at the push rate. */
+    /** Per-surface Spectral cache (#225): FFT magnitudes are recomputed
+        only when new samples arrive (the data changes at the 30 Hz push
+        rate, paints run at presentation rate), successive spectra are
+        interpolated by the push phase so the bars animate continuously
+        instead of stepping at the push rate, and bars sample the
+        magnitudes at fractional bin positions (log-frequency domain) so
+        the curve is continuous even where bins are sparse. */
     struct SpectralCache
     {
-        juce::Array<float> prevNorm;  // per-bin 0..1 dB-normalised magnitudes
+        juce::Array<float> prevNorm;  // per-bin 0..1 dB-normalised magnitudes, spatially smoothed
         juce::Array<float> currNorm;
-        juce::Array<int> barLo;
-        juce::Array<int> barHi;
         int computedAtTotalWritten = -1;
-        int barsForEdges = -1;
     };
 
     inline void drawSpectralOverlay (juce::Graphics& g, const float* data, int numSamples,
                                      juce::Rectangle<int> plotArea, SpectralCache* cache,
                                      int totalWritten, double phase)
     {
-        const int fftOrder = 9;                       // 2^9 = 512 samples
+        const int fftOrder = 12;                      // 2^12 = 4096 samples, Hann-windowed
         const int fftSize  = 1 << fftOrder;
         const int bufSize  = fftSize * 2;             // real->complex interleave
         if (data == nullptr || numSamples < fftSize)
@@ -82,8 +81,11 @@ namespace ovt
         {
             juce::HeapBlock<float> fbuf (static_cast<size_t> (bufSize));
             const int offset = numSamples - fftSize;
+            // Hann window: without it, a rectangular window's leakage from
+            // the strong fundamental smears neighbouring bins into blocks.
+            const float twoPiOverN = 6.283185307179586f / (float) (fftSize - 1);
             for (int i = 0; i < fftSize; ++i)
-                fbuf[i] = data[offset + i];
+                fbuf[i] = data[offset + i] * 0.5f * (1.0f - std::cos (twoPiOverN * (float) i));
             for (int i = fftSize; i < bufSize; ++i)
                 fbuf[i] = 0.0f;
 
@@ -97,9 +99,25 @@ namespace ovt
             {
                 const float re = fbuf[2 * b];
                 const float im = fbuf[2 * b + 1];
-                const float magLin = std::sqrt (re * re + im * im) / (float) fftSize;
+                // x2 compensates the Hann coherent gain (0.5) so levels stay
+                // comparable to the previous rectangular window.
+                const float magLin = std::sqrt (re * re + im * im) * 2.0f / (float) fftSize;
                 const float db = 20.0f * std::log10 (magLin + eps);
                 computed.set (b, juce::jlimit (0.0f, 1.0f, (db + floorDb) / floorDb));
+            }
+
+            // Spatial smoothing (1-2-1 kernel in the dB domain): removes
+            // bin-to-bin jitter; the fractional sampling below removes the
+            // plateau steps between sparse low-frequency bins.
+            {
+                juce::Array<float> smoothed (numBins);
+                for (int b = 0; b < numBins; ++b)
+                {
+                    const float lo = computed [juce::jmax (0, b - 1)];
+                    const float hi = computed [juce::jmin (numBins - 1, b + 1)];
+                    smoothed.set (b, 0.25f * (lo + hi) + 0.5f * computed[b]);
+                }
+                computed = smoothed;
             }
 
             if (cache != nullptr)
@@ -119,7 +137,11 @@ namespace ovt
             }
         }
 
-        // Bar bin edges (log frequency map) - built once per bar count.
+        // Log frequency map, sampled fractionally: at the low end a bar
+        // spans a fraction of a bin, so integer bin ranges plateau into
+        // giant steps; sampling the (smoothed, dB-domain) magnitudes at
+        // the exact fractional bin position makes the curve vary
+        // continuously across the whole width.
         const float rMin = 0.0015f;  // lowest displayed frequency ratio (~30 Hz @ 44.1k)
         auto ratioToBin = [numBins, rMin] (float t)
         {
@@ -127,64 +149,64 @@ namespace ovt
             return ratio * (float) numBins;
         };
 
-        juce::Array<int> localLo, localHi;
-        const juce::Array<int>* barLo = nullptr;
-        const juce::Array<int>* barHi = nullptr;
-        if (cache != nullptr && cache->barsForEdges == numBars)
+        auto normAt = [numBins] (const juce::Array<float>& arr, float binPos)
         {
-            barLo = &cache->barLo;
-            barHi = &cache->barHi;
-        }
-        else
-        {
-            localLo.resize (numBars);
-            localHi.resize (numBars);
-            for (int i = 0; i < numBars; ++i)
-            {
-                const float t  = (float) i / (float) numBars;
-                const float tN = (float) (i + 1) / (float) numBars;
-                localLo.set (i, juce::jlimit (1, numBins - 1, (int) std::floor (ratioToBin (t))));
-                localHi.set (i, juce::jlimit (1, numBins - 1, (int) std::ceil (ratioToBin (tN))));
-            }
-            if (cache != nullptr)
-            {
-                cache->barLo = localLo;
-                cache->barHi = localHi;
-                cache->barsForEdges = numBars;
-                barLo = &cache->barLo;
-                barHi = &cache->barHi;
-            }
-            else
-            {
-                barLo = &localLo;
-                barHi = &localHi;
-            }
-        }
+            const int b0 = juce::jlimit (0, numBins - 2, (int) std::floor (binPos));
+            const float f = juce::jlimit (0.0f, 1.0f, binPos - (float) b0);
+            return arr[b0] + (arr[b0 + 1] - arr[b0]) * f;
+        };
 
         const float ph = (float) juce::jlimit (0.0, 1.0, phase);
-        juce::Path specPath;
-        specPath.startNewSubPath (plotX, bottom);
+
+        // Bar heights first (interpolated between cached spectra).
+        juce::Array<float> ys (numBars + 1);
         for (int i = 0; i <= numBars; ++i)
         {
             float norm = 0.0f;
             if (i < numBars)
             {
-                for (int b = (*barLo)[i]; b <= (*barHi)[i]; ++b)
+                const float binCentre = ratioToBin ((float) (i + 0.5) / (float) numBars);
+                float v = normAt (*normCurr, binCentre);
+                if (normPrev != nullptr && normPrev->size() == numBins)
                 {
-                    float v = (*normCurr)[b];
-                    if (normPrev != nullptr && normPrev->size() == numBins)
-                        v = (*normPrev)[b] + (v - (*normPrev)[b]) * ph;
-                    norm = juce::jmax (norm, v);
+                    const float pv = normAt (*normPrev, binCentre);
+                    v = pv + (v - pv) * ph;
                 }
+                norm = v;
             }
-            const float t = (float) i / (float) numBars;
-            const float x = plotX + plotW * t;
-            const float y = bottom - norm * maxH;
-            specPath.lineTo (x, y);
+            ys.set (i, bottom - norm * maxH);
+        }
+
+        // Catmull-Rom spline through the bar points: a polyline through
+        // per-bar maxima reads as giant rectangles (the EQ-analyser look
+        // everywhere else is a smooth curve); the spline through the same
+        // points is the standard rendering of it.
+        auto pointAt = [&] (int idx)
+        {
+            idx = juce::jlimit (0, numBars, idx);
+            return juce::Point<float> (plotX + plotW * (float) idx / (float) numBars, ys[idx]);
+        };
+
+        juce::Path specPath;
+        specPath.startNewSubPath (plotX, bottom);
+        specPath.lineTo (pointAt (0));
+        for (int i = 0; i < numBars; ++i)
+        {
+            const auto p0 = pointAt (i);
+            const auto p1 = pointAt (i + 1);
+            const auto pm = pointAt (i - 1);
+            const auto pp = pointAt (i + 2);
+            const juce::Point<float> c1 (p0.x + (p1.x - pm.x) / 6.0f, p0.y + (p1.y - pm.y) / 6.0f);
+            const juce::Point<float> c2 (p1.x - (pp.x - p0.x) / 6.0f, p1.y - (pp.y - p0.y) / 6.0f);
+            specPath.cubicTo (c1.x, c1.y, c2.x, c2.y, p1.x, p1.y);
         }
         specPath.lineTo (plotX + plotW, bottom);
         specPath.closeSubPath();
 
+        // Light-grey fill + cap: an accent tint was tried and reverted on
+        // human verdict - the spectrum is a bonus layer, the sung/tuned/
+        // harmony lines drawn over it carry the information and stay the
+        // focus. (The spline + FFT improvements above are kept.)
         juce::ColourGradient grad (juce::Colour (0x33ffffff), 0.0f, bottom - maxH,
                                    juce::Colour (0x10ffffff), 0.0f, bottom, false);
         g.setFillType (grad);

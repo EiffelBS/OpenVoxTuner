@@ -745,6 +745,10 @@ Validation (UI.29): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; hu
 
 Validation (UI.30): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; human visual pass (Spectral/Mirror/Line animations continuous). Details in docs/changelog/changelog-2026-12-11.md.
 
+- [x] **UI.31 (#225 Spectral look: FFT 4096 Hann + fractional bin sampling + spline, grey kept, 2026-12-11)** - the Spectral bands read as big grey rectangles: a 512-point FFT (256 bins) stretched over ~950 log-mapped bars plateaus whole bar ranges onto single bins, and the rectangular window leakage from the fundamental aggravated it. drawSpectralOverlay now runs a 4096-point Hann-windowed FFT (rings raised to 4096 in both surfaces, coherent gain compensated), bars sample spatially smoothed (1-2-1, dB domain) magnitudes at their exact fractional bin position by linear interpolation, and the bar points are rendered as a Catmull-Rom spline. An accent-tinted fill was tried and reverted on human verdict: light grey kept deliberately, spectrum is a bonus layer under the sung/tuned/harmony lines. Human verdict: perfect, continuous curve end to end.
+
+Validation (UI.31): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; human visual pass (Spectral curve smooth and continuous including the low end, discreet grey behind traces). Details in docs/changelog/changelog-2026-12-11.md.
+
 ### 8y. Soft saturation on the master output (drive + warmth, 2026-10-16)
 
 The master bus gets its first effect: a soft clipper with a warm corner, named **Drive** and

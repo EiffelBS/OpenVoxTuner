@@ -73,3 +73,14 @@ The waveform overlay (Spectral by default) recomputed a 512-point FFT and ~1900 
 - Line/Mirror: each surface retains the previous block; paint blends previous->current samples by the same phase (falling back to current-only when sizes differ). Mirror keeps its rounded-bar rendering unchanged.
 
 Human verdict: fluidity very good in all modes. Measured in situ before the change, Spectral paint sat inside a ~0.2 ms total paint budget at 144 paints/s, so this is an animation-quality fix first and a CPU saving second (FFT+pow work now happens at push rate, not paint rate). Tests 234 OK / 0 FAILED.
+
+## #225 Spectral look - continuous EQ-analyser curve (UI.31)
+
+Human verdict in between: fluidity very good, but the Spectral bands read as big grey rectangles (see UI.30 capture) - then still not smooth/continuous after a first spline pass. Root cause: 512-point FFT (256 bins) stretched over ~950 log-mapped bars, so whole bar ranges shared one bin (plateaus) and jumped to the next; the rectangular window's leakage from the strong fundamental made it worse. Standard analyser fixes applied in drawSpectralOverlay:
+
+- FFT 2048 -> 4096 samples (ring buffers raised to 4096 in both surfaces; spectrum appears after ~93 ms of audio at 44.1 kHz), Hann-windowed with coherent-gain compensation so levels stay comparable.
+- Fractional bin sampling: each bar samples the smoothed (1-2-1 kernel, dB domain) magnitudes at its exact fractional bin position by linear interpolation, instead of a max over an integer bin range - the curve now varies continuously even where bins are sparse (low end).
+- Catmull-Rom spline through the bar points instead of a stepped polyline.
+- Fill/cap: an accent-tinted gradient was tried first and reverted on human verdict - light grey (0x33 -> 0x10 gradient, 0x66 1 px cap) kept deliberately: the spectrum is a bonus layer, the sung/tuned/harmony lines over it carry the information.
+
+Human verdict: perfect - continuous curve end to end, discreet behind the traces. Standalone rebuild 0 errors, tests 234 OK / 0 FAILED.

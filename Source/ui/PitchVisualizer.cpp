@@ -211,7 +211,7 @@ namespace ui
         waveformSampleRate = sampleRate;
 
         // Append into the ring buffer so the Spectral (FFT) view can always build
-        // a >= 512-sample window from recent audio, regardless of the host block size.
+        // a >= 4096-sample window from recent audio, regardless of the host block size.
         const int cap = kWaveRingCapacity;
         const int n = juce::jmin (numSamples, cap);
         for (int i = 0; i < n; ++i)
@@ -234,13 +234,13 @@ namespace ui
             ? juce::jlimit (0.0, (juce::Time::getMillisecondCounterHiRes() - tracePushLastMs) / tracePushPeriodMs, 1.0)
             : 1.0;
 
-        // The Spectral (FFT) view needs a contiguous >= 512-sample window, which we
+        // The Spectral (FFT) view needs a contiguous >= 4096-sample window, which we
         // rebuild from the ring buffer of recent samples.
         if (currentDisplayType == static_cast<int> (ovt::WaveformDisplayType::Spectral))
         {
             const int cap = kWaveRingCapacity;
             const int available = juce::jmin (cap, waveformTotalWritten);
-            if (available < (1 << 9)) return;  // need at least fftSize (512) samples
+            if (available < (1 << 12)) return;  // need at least fftSize (4096) samples
 
             // Flatten the most recent `available` samples (oldest -> newest) into a
             // contiguous tail buffer ending just before the ring write position.

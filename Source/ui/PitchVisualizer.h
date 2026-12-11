@@ -192,7 +192,7 @@ namespace ui
         // typically < 512 samples, so a single block can never fill the 512-sample
         // FFT window the Spectral view needs. We accumulate recent samples here so
         // the Spectral (FFT) view always has enough data to compute a spectrum.
-        static constexpr int kWaveRingCapacity = 2048;
+        static constexpr int kWaveRingCapacity = 4096;
         juce::AudioBuffer<float> waveformPrevBuffer;  // previous block, for paint-time interpolation (#225)
         ovt::SpectralCache spectralCache;             // cached FFT magnitudes + bar edges (#225)
         juce::AudioBuffer<float> waveformRing;        // circular, capacity kWaveRingCapacity
