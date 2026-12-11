@@ -10,6 +10,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <eiffelbs/eiffelbs.h>
+#include "OVTTheme.h"   // ovt::SpectralCache member (waveform cache, #225)
 #include "../dsp/PitchCurve.h"
 #include "../dsp/ScaleQuantizer.h"
 #include "PianoKeyboard.h"
@@ -406,6 +407,10 @@ namespace ui
         // has a >= 512-sample window to compute a spectrum, regardless of the
         // host audio block size.
         static constexpr int kWaveRingCapacity = 2048;
+        juce::AudioBuffer<float> waveformPrevBuffer;  // previous block, for paint-time interpolation (#225)
+        ovt::SpectralCache spectralCache;             // cached FFT magnitudes + bar edges (#225)
+        double waveformPushLastMs = -1.0;   // hi-res ms of the last waveform push (animation phase)
+        double waveformPushPeriodMs = 33.3; // EMA of the waveform push period
         juce::AudioBuffer<float> waveformRing;        // circular, capacity kWaveRingCapacity
         int waveformRingWritePos = 0;
         int waveformTotalWritten = 0;

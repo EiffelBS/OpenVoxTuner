@@ -34,8 +34,170 @@ namespace ovt
      *  @param plotArea    Target rectangle for rendering
      *  @param displayType  Which rendering style to use
      */
+    /** Per-surface Spectral cache (#225): FFT magnitudes and bar bin-edges
+        are recomputed only when new samples arrive (the data changes at the
+        30 Hz push rate, paints run at presentation rate), and successive
+        spectra are interpolated by the push phase so the bars animate
+        continuously instead of stepping at the push rate. */
+    struct SpectralCache
+    {
+        juce::Array<float> prevNorm;  // per-bin 0..1 dB-normalised magnitudes
+        juce::Array<float> currNorm;
+        juce::Array<int> barLo;
+        juce::Array<int> barHi;
+        int computedAtTotalWritten = -1;
+        int barsForEdges = -1;
+    };
+
+    inline void drawSpectralOverlay (juce::Graphics& g, const float* data, int numSamples,
+                                     juce::Rectangle<int> plotArea, SpectralCache* cache,
+                                     int totalWritten, double phase)
+    {
+        const int fftOrder = 9;                       // 2^9 = 512 samples
+        const int fftSize  = 1 << fftOrder;
+        const int bufSize  = fftSize * 2;             // real->complex interleave
+        if (data == nullptr || numSamples < fftSize)
+            return;
+
+        const int numBins = fftSize / 2;
+        const float plotX = (float) plotArea.getX();
+        const float plotW = (float) plotArea.getWidth();
+        const float bottom = (float) plotArea.getBottom();
+        const float maxH   = (float) plotArea.getHeight() * 0.95f;
+        const int numBars = juce::jmax (64, (int) (plotW / 2.0f));
+
+        // FFT into per-bin normalised magnitudes - only when new samples
+        // arrived (or always, when uncached).
+        const bool needsCompute = cache == nullptr || totalWritten != cache->computedAtTotalWritten;
+        juce::Array<float> localNorm;
+        const juce::Array<float>* normPrev = nullptr;
+        const juce::Array<float>* normCurr = nullptr;
+
+        if (! needsCompute)
+        {
+            normPrev = &cache->prevNorm;
+            normCurr = &cache->currNorm;
+        }
+        else
+        {
+            juce::HeapBlock<float> fbuf (static_cast<size_t> (bufSize));
+            const int offset = numSamples - fftSize;
+            for (int i = 0; i < fftSize; ++i)
+                fbuf[i] = data[offset + i];
+            for (int i = fftSize; i < bufSize; ++i)
+                fbuf[i] = 0.0f;
+
+            juce::dsp::FFT fft (fftOrder);
+            fft.performRealOnlyForwardTransform (fbuf.getData(), true);
+
+            const float eps = 1.0e-6f;
+            const float floorDb = 60.0f;
+            juce::Array<float> computed (numBins);
+            for (int b = 0; b < numBins; ++b)
+            {
+                const float re = fbuf[2 * b];
+                const float im = fbuf[2 * b + 1];
+                const float magLin = std::sqrt (re * re + im * im) / (float) fftSize;
+                const float db = 20.0f * std::log10 (magLin + eps);
+                computed.set (b, juce::jlimit (0.0f, 1.0f, (db + floorDb) / floorDb));
+            }
+
+            if (cache != nullptr)
+            {
+                cache->prevNorm = cache->currNorm;
+                if (cache->prevNorm.size() != numBins)
+                    cache->prevNorm = computed;
+                cache->currNorm = computed;
+                cache->computedAtTotalWritten = totalWritten;
+                normPrev = &cache->prevNorm;
+                normCurr = &cache->currNorm;
+            }
+            else
+            {
+                localNorm = computed;
+                normCurr = &localNorm;
+            }
+        }
+
+        // Bar bin edges (log frequency map) - built once per bar count.
+        const float rMin = 0.0015f;  // lowest displayed frequency ratio (~30 Hz @ 44.1k)
+        auto ratioToBin = [numBins, rMin] (float t)
+        {
+            const float ratio = rMin * std::pow (1.0f / rMin, t);
+            return ratio * (float) numBins;
+        };
+
+        juce::Array<int> localLo, localHi;
+        const juce::Array<int>* barLo = nullptr;
+        const juce::Array<int>* barHi = nullptr;
+        if (cache != nullptr && cache->barsForEdges == numBars)
+        {
+            barLo = &cache->barLo;
+            barHi = &cache->barHi;
+        }
+        else
+        {
+            localLo.resize (numBars);
+            localHi.resize (numBars);
+            for (int i = 0; i < numBars; ++i)
+            {
+                const float t  = (float) i / (float) numBars;
+                const float tN = (float) (i + 1) / (float) numBars;
+                localLo.set (i, juce::jlimit (1, numBins - 1, (int) std::floor (ratioToBin (t))));
+                localHi.set (i, juce::jlimit (1, numBins - 1, (int) std::ceil (ratioToBin (tN))));
+            }
+            if (cache != nullptr)
+            {
+                cache->barLo = localLo;
+                cache->barHi = localHi;
+                cache->barsForEdges = numBars;
+                barLo = &cache->barLo;
+                barHi = &cache->barHi;
+            }
+            else
+            {
+                barLo = &localLo;
+                barHi = &localHi;
+            }
+        }
+
+        const float ph = (float) juce::jlimit (0.0, 1.0, phase);
+        juce::Path specPath;
+        specPath.startNewSubPath (plotX, bottom);
+        for (int i = 0; i <= numBars; ++i)
+        {
+            float norm = 0.0f;
+            if (i < numBars)
+            {
+                for (int b = (*barLo)[i]; b <= (*barHi)[i]; ++b)
+                {
+                    float v = (*normCurr)[b];
+                    if (normPrev != nullptr && normPrev->size() == numBins)
+                        v = (*normPrev)[b] + (v - (*normPrev)[b]) * ph;
+                    norm = juce::jmax (norm, v);
+                }
+            }
+            const float t = (float) i / (float) numBars;
+            const float x = plotX + plotW * t;
+            const float y = bottom - norm * maxH;
+            specPath.lineTo (x, y);
+        }
+        specPath.lineTo (plotX + plotW, bottom);
+        specPath.closeSubPath();
+
+        juce::ColourGradient grad (juce::Colour (0x33ffffff), 0.0f, bottom - maxH,
+                                   juce::Colour (0x10ffffff), 0.0f, bottom, false);
+        g.setFillType (grad);
+        g.fillPath (specPath);
+
+        g.setColour (juce::Colour (0x66ffffff));
+        g.strokePath (specPath, juce::PathStrokeType (1.0f));
+    }
+
     inline void drawWaveformOverlay (juce::Graphics& g, const float* data, int numSamples,
-                                     juce::Rectangle<int> plotArea, WaveformDisplayType displayType)
+                                     juce::Rectangle<int> plotArea, WaveformDisplayType displayType,
+                                     const float* prevData = nullptr, int prevNumSamples = 0,
+                                     double phase = 1.0)
     {
         if (data == nullptr || numSamples <= 0) return;
 
@@ -43,6 +205,16 @@ namespace ovt
         const float halfH = (float) plotArea.getHeight() * 0.35f;
         const float plotW = (float) plotArea.getWidth();
         const float plotX = (float) plotArea.getX();
+
+        // #225: interpolate toward the previous block by the push phase so
+        // the waveform morphs continuously between 30 Hz pushes instead of
+        // jumping wholesale every 33 ms under presentation-rate paints.
+        const bool blendPrev = prevData != nullptr && prevNumSamples == numSamples && phase < 1.0;
+        auto blendedSample = [data, prevData, blendPrev, phase] (int i)
+        {
+            const float cur = data[i];
+            return blendPrev ? prevData[i] + (cur - prevData[i]) * (float) phase : cur;
+        };
 
         switch (displayType)
         {
@@ -54,7 +226,7 @@ namespace ovt
                 for (int i = 0; i < numSamples; ++i)
                 {
                     const float x = plotX + plotW * (float) i / (float) numSamples;
-                    const float amp = data[i] * halfH;
+                    const float amp = blendedSample (i) * halfH;
                     wavePath.lineTo (x, midY - amp);
                 }
                 g.setColour (juce::Colour (0x66ffffff)); // 0.4 opacity
@@ -73,7 +245,7 @@ namespace ovt
                     const int endIdx = juce::jmin (sampleIdx + step, numSamples - 1);
                     float maxAbs = 0.0f;
                     for (int i = sampleIdx; i <= endIdx; ++i)
-                        maxAbs = juce::jmax (maxAbs, std::abs (data[i]));
+                        maxAbs = juce::jmax (maxAbs, std::abs (blendedSample (i)));
                     const float barH = maxAbs * halfH;
                     wavePath.addRoundedRectangle ((float) x, midY - barH, 2.0f, barH * 2.0f, 1.0f);
                 }
@@ -83,82 +255,9 @@ namespace ovt
             }
             case WaveformDisplayType::Spectral:
             {
-                // FFT magnitude spectrum, drawn as EQ-like bars rising from the
-                // bottom. The FREQUENCY AXIS IS LOGARITHMIC (lowest ~30 Hz -> Nyquist)
-                // so the voice's energy (fundamental + formants, mostly < 4 kHz)
-                // spreads across the full width instead of being crammed into the
-                // leftmost few percent of a linear axis. The peak magnitude over the
-                // bin range mapped to each x is used so no peak is missed.
-                const int fftOrder = 9;                       // 2^9 = 512 samples
-                const int fftSize  = 1 << fftOrder;
-                const int bufSize  = fftSize * 2;             // real->complex interleave
-                if (numSamples < fftSize)
-                    break;
-
-                juce::HeapBlock<float> fbuf (static_cast<size_t> (bufSize));
-                const int offset = numSamples - fftSize;
-                for (int i = 0; i < fftSize; ++i)
-                    fbuf[i] = data[offset + i];
-                for (int i = fftSize; i < bufSize; ++i)
-                    fbuf[i] = 0.0f;
-
-                juce::dsp::FFT fft (fftOrder);
-                fft.performRealOnlyForwardTransform (fbuf.getData(), true);
-
-                const int numBins = fftSize / 2;
-                const float bottom = static_cast<float> (plotArea.getBottom());
-                const float maxH   = static_cast<float> (plotArea.getHeight()) * 0.95f;
-                // Magnitude is shown in dB so the spectrum looks like a real EQ
-                // (compressed dynamic range) instead of one giant block at the
-                // fundamental. floorDb is the lowest displayed level.
-                const float eps     = 1.0e-6f;
-                const float floorDb = 60.0f;
-
-                // Log frequency mapping in bin-index space (bin index is linear in
-                // frequency, so a log map of bin indices gives the proper spread).
-                const float rMin = 0.0015f;  // lowest displayed frequency ratio (~30 Hz @ 44.1k)
-                const int numBars = juce::jmax (64, (int) (plotW / 2.0f));
-
-                auto ratioToBin = [&] (float t)
-                {
-                    const float ratio = rMin * std::pow (1.0f / rMin, t);
-                    return ratio * static_cast<float> (numBins);
-                };
-
-                juce::Path specPath;
-                specPath.startNewSubPath (plotX, bottom);
-                for (int i = 0; i <= numBars; ++i)
-                {
-                    const float t  = static_cast<float> (i) / static_cast<float> (numBars);
-                    const float tN = static_cast<float> (i + 1) / static_cast<float> (numBars);
-                    const int lo = juce::jlimit (1, numBins - 1, (int) std::floor (ratioToBin (t)));
-                    const int hi = juce::jlimit (1, numBins - 1, (int) std::ceil  (ratioToBin (tN)));
-                    float magLin = 0.0f;
-                    for (int b = lo; b <= hi; ++b)
-                    {
-                        const float re = fbuf[2 * b];
-                        const float im = fbuf[2 * b + 1];
-                        magLin = juce::jmax (magLin, std::sqrt (re * re + im * im) / static_cast<float> (fftSize));
-                    }
-                    // Convert to dB and map to 0..1 over [floorDb .. 0 dB].
-                    const float db   = 20.0f * std::log10 (magLin + eps);
-                    const float norm = juce::jlimit (0.0f, 1.0f, (db + floorDb) / floorDb);
-                    const float x = plotX + plotW * t;
-                    const float y = bottom - norm * maxH;
-                    specPath.lineTo (x, y);
-                }
-                specPath.lineTo (plotX + plotW, bottom);
-                specPath.closeSubPath();
-
-                // Gradient fill (brighter at the peaks) for a modern EQ look.
-                juce::ColourGradient grad (juce::Colour (0x33ffffff), 0.0f, bottom - maxH,
-                                           juce::Colour (0x10ffffff), 0.0f, bottom, false);
-                g.setFillType (grad);
-                g.fillPath (specPath);
-
-                // Bright cap line on top of the spectrum.
-                g.setColour (juce::Colour (0x66ffffff));
-                g.strokePath (specPath, juce::PathStrokeType (1.0f));
+                // Uncached path (surfaces that own a SpectralCache call
+                // drawSpectralOverlay directly for reuse + interpolation).
+                drawSpectralOverlay (g, data, numSamples, plotArea, nullptr, -1, 1.0);
                 break;
             }
         }

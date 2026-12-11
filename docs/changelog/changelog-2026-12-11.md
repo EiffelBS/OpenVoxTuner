@@ -64,3 +64,12 @@ PitchVisualizer stayed at 30 Hz through UI.26/UI.27 because its smoothing factor
 
 ### Vertical glide follow-up (UI.29)
 - Human verdict on UI.28: traces sharp, but the whole visualizer image (grid included) still stepped vertically during auto-center. Root cause: hzToY/yToHz read the piano strip integer midi bounds, anchoring grid and traces to whole semitones while fMin/fMax drifted fractionally - the entire image jumped a key row at each crossing. hzToY/yToHz now use the continuous float range from fMin/fMax; which grid lines exist still iterates integer midis, their positions come from hzToY. The piano strip keeps its integer-row quantisation by design (only its boundary crossings step). Human verdict after the fix: perfect, main image continuous during auto-center.
+
+## #225 waveform animation - Spectral cache + push-phase interpolation (UI.30)
+
+The waveform overlay (Spectral by default) recomputed a 512-point FFT and ~1900 pow() calls on every paint, although the underlying block only changes at the 30 Hz editor pushes - and presented at 144 Hz, the spectrum and the Line/Mirror shapes jumped wholesale every 33 ms. Fixes, shared helper in OVTTheme.h:
+
+- SpectralCache per surface: FFT magnitudes (per bin, dB-normalised) and log-map bar bin-edges are recomputed only when waveformTotalWritten changes; successive spectra are interpolated by the push phase (stamps + period EMA, same machinery as the trace phase), so bars morph continuously between pushes.
+- Line/Mirror: each surface retains the previous block; paint blends previous->current samples by the same phase (falling back to current-only when sizes differ). Mirror keeps its rounded-bar rendering unchanged.
+
+Human verdict: fluidity very good in all modes. Measured in situ before the change, Spectral paint sat inside a ~0.2 ms total paint budget at 144 paints/s, so this is an animation-quality fix first and a CPU saving second (FFT+pow work now happens at push rate, not paint rate). Tests 234 OK / 0 FAILED.

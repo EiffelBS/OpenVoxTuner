@@ -8,6 +8,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <eiffelbs/eiffelbs.h>
+#include "OVTTheme.h"   // ovt::SpectralCache member (waveform cache, #225)
 #include "../dsp/NoteUtils.h"
 #include "PianoKeyboard.h"
 
@@ -192,6 +193,8 @@ namespace ui
         // FFT window the Spectral view needs. We accumulate recent samples here so
         // the Spectral (FFT) view always has enough data to compute a spectrum.
         static constexpr int kWaveRingCapacity = 2048;
+        juce::AudioBuffer<float> waveformPrevBuffer;  // previous block, for paint-time interpolation (#225)
+        ovt::SpectralCache spectralCache;             // cached FFT magnitudes + bar edges (#225)
         juce::AudioBuffer<float> waveformRing;        // circular, capacity kWaveRingCapacity
         int waveformRingWritePos = 0;
         int waveformTotalWritten = 0;

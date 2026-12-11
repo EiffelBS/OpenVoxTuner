@@ -741,6 +741,10 @@ Validation (UI.28): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**. Li
 
 Validation (UI.29): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; human visual pass in the standalone (singing, auto-center vertical glide continuous). Details in docs/changelog/changelog-2026-12-11.md.
 
+- [x] **UI.30 (#225 waveform animation: Spectral cache + push-phase interpolation, 2026-12-11)** - the Spectral overlay recomputed its 512-point FFT and ~1900 pow() calls per paint while the data only changes at the 30 Hz editor pushes, and all three display types replaced their block wholesale every 33 ms under presentation-rate paints. A shared SpectralCache (per surface) now recomputes FFT magnitudes and log-map bin edges only when waveformTotalWritten changes, and paints interpolate magnitudes between successive spectra by the push phase; Line/Mirror blend previous->current block samples by the same phase (previous block retained per surface, fallback to current-only on size change). Human verdict: fluidity very good in all modes.
+
+Validation (UI.30): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; human visual pass (Spectral/Mirror/Line animations continuous). Details in docs/changelog/changelog-2026-12-11.md.
+
 ### 8y. Soft saturation on the master output (drive + warmth, 2026-10-16)
 
 The master bus gets its first effect: a soft clipper with a warm corner, named **Drive** and

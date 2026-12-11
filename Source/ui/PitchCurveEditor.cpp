@@ -175,6 +175,11 @@ namespace ui
             const auto waveformArea = juce::Rectangle<int> (pianoW, rulerH,
                                                              b.getWidth() - pianoW, b.getHeight() - rulerH);
 
+            // Push phase for the waveform animation interpolation (#225).
+            const double waveformPhase = waveformPushLastMs >= 0.0
+                ? juce::jlimit (0.0, (juce::Time::getMillisecondCounterHiRes() - waveformPushLastMs) / waveformPushPeriodMs, 1.0)
+                : 1.0;
+
             // The Spectral (FFT) view needs a contiguous >= 512-sample window,
             // rebuilt from the ring buffer of recent samples.
             if (currentDisplayType == static_cast<int> (ovt::WaveformDisplayType::Spectral))
@@ -193,16 +198,19 @@ namespace ui
                         waveformTailBuffer.copyFrom (0, 0, waveformRing, 0, tailStart, first);
                         waveformTailBuffer.copyFrom (0, first, waveformRing, 0, 0, available - first);
                     }
-                    ovt::drawWaveformOverlay (g, waveformTailBuffer.getReadPointer (0),
+                    ovt::drawSpectralOverlay (g, waveformTailBuffer.getReadPointer (0),
                                               available, waveformArea,
-                                              ovt::WaveformDisplayType::Spectral);
+                                              &spectralCache, waveformTotalWritten, waveformPhase);
                 }
             }
             else if (waveformBuffer.getNumSamples() > 0)
             {
                 ovt::drawWaveformOverlay (g, waveformBuffer.getReadPointer (0),
                                           waveformBuffer.getNumSamples(), waveformArea,
-                                          static_cast<ovt::WaveformDisplayType> (currentDisplayType));
+                                          static_cast<ovt::WaveformDisplayType> (currentDisplayType),
+                                          waveformPrevBuffer.getNumSamples() > 0 ? waveformPrevBuffer.getReadPointer (0) : nullptr,
+                                          waveformPrevBuffer.getNumSamples(),
+                                          waveformPhase);
             }
         }
 
@@ -1770,7 +1778,20 @@ namespace ui
             return;
         }
         // Keep the most recent audio block for the non-spectral display types
-        // (unchanged behaviour).
+        // (unchanged behaviour). The previous block is retained so paint()
+        // can interpolate between blocks by the push phase (#225) instead
+        // of jumping wholesale at every 30 Hz push.
+        waveformPrevBuffer.makeCopyOf (waveformBuffer);
+        {
+            const double nowMs = juce::Time::getMillisecondCounterHiRes();
+            if (waveformPushLastMs >= 0.0)
+            {
+                const double dtMs = nowMs - waveformPushLastMs;
+                if (dtMs >= 5.0 && dtMs <= 200.0)
+                    waveformPushPeriodMs = waveformPushPeriodMs * 0.8 + dtMs * 0.2;
+            }
+            waveformPushLastMs = nowMs;
+        }
         waveformBuffer.setSize (1, numSamples, false, false, true);
         waveformBuffer.copyFrom (0, 0, samples, numSamples);
 

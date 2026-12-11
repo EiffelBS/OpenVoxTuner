@@ -202,7 +202,10 @@ namespace ui
             return;
         }
         // Keep the most recent audio block for the Line / Mirror display types
-        // (unchanged behaviour).
+        // (unchanged behaviour). The previous block is retained so paint()
+        // can interpolate between blocks by the push phase (#225) instead
+        // of jumping wholesale at every 30 Hz push.
+        waveformPrevBuffer.makeCopyOf (waveformBuffer);
         waveformBuffer.setSize (1, numSamples, false, false, true);
         waveformBuffer.copyFrom (0, 0, samples, numSamples);
         waveformSampleRate = sampleRate;
@@ -223,6 +226,13 @@ namespace ui
     void PitchVisualizer::paintWaveformOverlay (juce::Graphics& g, juce::Rectangle<int> plotArea)
     {
         if (! hasWaveform) return;
+
+        // Push phase for the waveform animation interpolation (#225): the
+        // waveform pushes ride the same editor tick as the trace pushes
+        // whose stamps tracePhase uses in paint().
+        const double waveformPhase = tracePushLastMs >= 0.0
+            ? juce::jlimit (0.0, (juce::Time::getMillisecondCounterHiRes() - tracePushLastMs) / tracePushPeriodMs, 1.0)
+            : 1.0;
 
         // The Spectral (FFT) view needs a contiguous >= 512-sample window, which we
         // rebuild from the ring buffer of recent samples.
@@ -245,16 +255,19 @@ namespace ui
                 waveformTailBuffer.copyFrom (0, first, waveformRing, 0, 0, available - first);
             }
 
-            ovt::drawWaveformOverlay (g, waveformTailBuffer.getReadPointer (0),
-                                      available, plotArea,
-                                      ovt::WaveformDisplayType::Spectral);
+            ovt::drawSpectralOverlay (g, waveformTailBuffer.getReadPointer (0),
+                                      available, plotArea, &spectralCache,
+                                      waveformTotalWritten, waveformPhase);
             return;
         }
 
         if (waveformBuffer.getNumSamples() == 0) return;
         ovt::drawWaveformOverlay (g, waveformBuffer.getReadPointer (0),
                                   waveformBuffer.getNumSamples(), plotArea,
-                                  static_cast<ovt::WaveformDisplayType> (currentDisplayType));
+                                  static_cast<ovt::WaveformDisplayType> (currentDisplayType),
+                                  waveformPrevBuffer.getNumSamples() > 0 ? waveformPrevBuffer.getReadPointer (0) : nullptr,
+                                  waveformPrevBuffer.getNumSamples(),
+                                  waveformPhase);
     }
 
     float PitchVisualizer::hzToY (float hz, int height) const
