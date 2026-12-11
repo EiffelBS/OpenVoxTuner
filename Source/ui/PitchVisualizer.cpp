@@ -436,6 +436,10 @@ static const char* svgZoomIn = R"(<svg viewBox="0 0 24 24" fill="none" stroke="#
                     g.drawText (noteInfo.name, noteAreaX, badgeY, curW, badgeH,
                                 juce::Justification::centred);
                 }
+
+                // Deviation is read on the LED meter right of the badge:
+                // a second needle/numeric display here was tried and removed -
+                // two deviation displays confused more than they informed.
             }
 
             // ---- LED-grid VU meter ----
