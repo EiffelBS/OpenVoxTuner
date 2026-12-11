@@ -22,7 +22,7 @@ void OpenVoxTunerAudioProcessorEditor::refreshLabels()
     // Guided tour strings follow the language too (#136): rebuilding the
     // steps preserves the current step index.
     if (guidedTour.isShowing())
-        guidedTour.setSteps (buildTourSteps(), buildTourLabels());
+        guidedTour.setSteps (buildTourSteps (activeTourId), buildTourLabels());
 
     // The left title spines obey the same rule as the labels: a longer translated name pays in length along the
     // spine, never in width, so switching language re-states every band text here.

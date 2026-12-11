@@ -1064,6 +1064,13 @@ void OpenVoxTunerAudioProcessorEditor::createMenuButton()
             // Keyboard Shortcuts
             interfaceMenu.addItem (ovt::tr(ovt::Keys::kMenuKeyboardShortcuts), [this] { toggleHelpOverlay();    });
             interfaceMenu.addItem (ovt::tr(ovt::Keys::kMenuGuidedTour), [this] { startGuidedTour(); });
+            {
+                juce::PopupMenu guidesMenu;
+                guidesMenu.addItem (ovt::tr (ovt::Keys::kTourMenuAb),      [this] { startTour (1); });
+                guidesMenu.addItem (ovt::tr (ovt::Keys::kTourMenuEffects), [this] { startTour (2); });
+                guidesMenu.addItem (ovt::tr (ovt::Keys::kTourMenuTuning),  [this] { startTour (3); });
+                interfaceMenu.addSubMenu (ovt::tr (ovt::Keys::kTourMenuGuides), guidesMenu);
+            }
 
             menu.addSubMenu (ovt::tr(ovt::Keys::kMenuInterface), interfaceMenu);
         }
@@ -3568,15 +3575,37 @@ void OpenVoxTunerAudioProcessorEditor::toggleHelpOverlay()
     repaint();
 }
 
-std::vector<ebs::GuidedTour::Step> OpenVoxTunerAudioProcessorEditor::buildTourSteps()
+std::vector<ebs::GuidedTour::Step> OpenVoxTunerAudioProcessorEditor::buildTourSteps (int tourId)
 {
-    return {
-        { tabSwitch.get(),       ovt::tr (ovt::Keys::kTourStep1Title), ovt::tr (ovt::Keys::kTourStep1Body) },
-        { &keyBox,               ovt::tr (ovt::Keys::kTourStep2Title), ovt::tr (ovt::Keys::kTourStep2Body) },
-        { &speedSlider,          ovt::tr (ovt::Keys::kTourStep3Title), ovt::tr (ovt::Keys::kTourStep3Body) },
-        { &harmonyEnableButton,  ovt::tr (ovt::Keys::kTourStep4Title), ovt::tr (ovt::Keys::kTourStep4Body) },
-        { curveEditor.get(),     ovt::tr (ovt::Keys::kTourStep5Title), ovt::tr (ovt::Keys::kTourStep5Body) },
-    };
+    switch (tourId)
+    {
+        case 1:  return {
+            { &buttonA,     ovt::tr (ovt::Keys::kTourAb1Title), ovt::tr (ovt::Keys::kTourAb1Body) },
+            { &buttonB,     ovt::tr (ovt::Keys::kTourAb2Title), ovt::tr (ovt::Keys::kTourAb2Body) },
+            { &morphSlider, ovt::tr (ovt::Keys::kTourAb3Title), ovt::tr (ovt::Keys::kTourAb3Body) },
+        };
+
+        case 2:  return {
+            { &noiseGateThresholdSlider, ovt::tr (ovt::Keys::kTourEff1Title), ovt::tr (ovt::Keys::kTourEff1Body) },
+            { &saturationDriveSlider,    ovt::tr (ovt::Keys::kTourEff2Title), ovt::tr (ovt::Keys::kTourEff2Body) },
+            { &delayMixSlider,           ovt::tr (ovt::Keys::kTourEff3Title), ovt::tr (ovt::Keys::kTourEff3Body) },
+            { &leadHallSlider,           ovt::tr (ovt::Keys::kTourEff4Title), ovt::tr (ovt::Keys::kTourEff4Body) },
+        };
+
+        case 3:  return {
+            { &speedSlider,          ovt::tr (ovt::Keys::kTourTun1Title), ovt::tr (ovt::Keys::kTourTun1Body) },
+            { &humanizeSlider,       ovt::tr (ovt::Keys::kTourTun2Title), ovt::tr (ovt::Keys::kTourTun2Body) },
+            { &vibratoPreserveSlider, ovt::tr (ovt::Keys::kTourTun3Title), ovt::tr (ovt::Keys::kTourTun3Body) },
+        };
+
+        default: return {
+            { tabSwitch.get(),       ovt::tr (ovt::Keys::kTourStep1Title), ovt::tr (ovt::Keys::kTourStep1Body) },
+            { &keyBox,               ovt::tr (ovt::Keys::kTourStep2Title), ovt::tr (ovt::Keys::kTourStep2Body) },
+            { &speedSlider,          ovt::tr (ovt::Keys::kTourStep3Title), ovt::tr (ovt::Keys::kTourStep3Body) },
+            { &harmonyEnableButton,  ovt::tr (ovt::Keys::kTourStep4Title), ovt::tr (ovt::Keys::kTourStep4Body) },
+            { curveEditor.get(),     ovt::tr (ovt::Keys::kTourStep5Title), ovt::tr (ovt::Keys::kTourStep5Body) },
+        };
+    }
 }
 
 ebs::GuidedTour::Labels OpenVoxTunerAudioProcessorEditor::buildTourLabels()
@@ -3591,21 +3620,62 @@ ebs::GuidedTour::Labels OpenVoxTunerAudioProcessorEditor::buildTourLabels()
 
 void OpenVoxTunerAudioProcessorEditor::startGuidedTour()
 {
+    startTour (0);
+}
+
+void OpenVoxTunerAudioProcessorEditor::startTour (int tourId)
+{
     if (guidedTour.getParentComponent() == nullptr)
     {
         addChildComponent (&guidedTour);
         guidedTour.setOnStepChanged ([this] (int index)
         {
-            // The last step lives on the Curve Editor tab: switch to it
-            // (the same call a click on the pill ends up making). Earlier
-            // steps anchor on the bottom row, visible from either tab.
-            if (index == 4)
-                tabbedComponent.setCurrentTabIndex (1);
+            switch (activeTourId)
+            {
+                case 0:  // onboarding: the last step lives on the Curve Editor tab
+                    if (index == 4)
+                        tabbedComponent.setCurrentTabIndex (1);
+                    break;
+                case 2:  // effects: saturation/delay sit in the open columns, sends need the reverb frame
+                    if (index >= 1)
+                        effectsFrame.setExpanded (true);
+                    if (index >= 3)
+                        reverbFrame.setExpanded (true);
+                    break;
+                case 3:  // tuning: humanize/vibrato live in the expanded correction zone
+                    if (index >= 1)
+                        correctionFrame.setExpanded (true);
+                    break;
+                default:
+                    break;
+            }
         });
-        guidedTour.setOnFinished ([this] (bool) { processorRef.setTourSeen (true); });
+        guidedTour.setOnFinished ([this] (bool)
+        {
+            if (activeTourId == 0)
+                processorRef.setTourSeen (true);
+
+            // A tour may have opened frames to reach its anchors: give the
+            // user their own folds back.
+            if (tourFramesSavedValid)
+            {
+                correctionFrame.setExpanded (tourFramesSaved[0]);
+                effectsFrame.setExpanded (tourFramesSaved[1]);
+                reverbFrame.setExpanded (tourFramesSaved[2]);
+                harmonyFrame.setExpanded (tourFramesSaved[3]);
+                tourFramesSavedValid = false;
+            }
+        });
     }
 
-    guidedTour.setSteps (buildTourSteps(), buildTourLabels());
+    activeTourId = tourId;
+    tourFramesSaved[0] = correctionFrame.expanded();
+    tourFramesSaved[1] = effectsFrame.expanded();
+    tourFramesSaved[2] = reverbFrame.expanded();
+    tourFramesSaved[3] = harmonyFrame.expanded();
+    tourFramesSavedValid = true;
+
+    guidedTour.setSteps (buildTourSteps (tourId), buildTourLabels());
     guidedTour.start();
 }
 

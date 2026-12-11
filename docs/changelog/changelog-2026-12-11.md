@@ -94,6 +94,16 @@ Human decision after UI.28: auto-center activation must come from the wrench men
 - Tessitura badge showed CJK garbage after "Detected:" (e.g. a Bass suggestion). Cause: juce::String::formatted routes through _vsnwprintf on Windows, where %s expects a wchar_t* - the UTF-8 register name (CharPointer) was read as UTF-16LE, producing unrelated CJK codepoints from the raw bytes. It was the only formatted() call in the codebase. Replaced with a direct String::replace of the %s placeholder (all six locales use %s). Human verdict: badge readable again ("Detected: Bass (E2-E4)").
 - ui_auto_center default 0 -> 1: fresh sessions now start with the pitch-following view; the menu remains the only toggle (UI.32) and existing saved states keep their persisted value. Tests 234 OK / 0 FAILED.
 
+## Advanced guides: A/B & morph, effects & sends, advanced tuning (UI.35)
+
+Three more tours on the same GuidedTour framework, replayable any time from gear menu > Interface > Advanced guides (submenu):
+
+- A/B and morph (3 steps): slots A/B (click to compare, leaving slot auto-saves; right-click stores explicitly), morph slider crossfade (automatable).
+- Effects and sends (4 steps): chain overview anchored on the gate (folded-visible), saturation and tempo delay (tour expands the Effects frame), reverb sends (tour expands the Reverb frame). Frame fold states are saved at tour start and restored on finish/skip.
+- Advanced tuning (3 steps): Speed/Amount intro, Humanize (0-50 cents random fluctuations, default 10), Vibrato Preserve (0% flattens vibrato, 100% corrects against the smoothed centre, default 20%). The tour expands the Correction frame for the advanced steps; the deprecated hidden FlexTune/Attack controls are not shown.
+
+Human verdict: all three guides work well. Tests 234 OK / 0 FAILED.
+
 ## #136 first-launch guided tour (UI.34)
 
 New ebs::GuidedTour in eiffelbs-ui v0.93.11 (generic spotlight overlay: dimmed surface, hole anchored on a caller component that stays interactive, caller-supplied strings, Back/Next/Finish/Skip, onStepChanged for host tab switches; smoke-tested there). OVT wiring:
