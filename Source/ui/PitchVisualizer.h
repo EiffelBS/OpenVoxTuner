@@ -33,6 +33,12 @@ namespace ui
         void resized() override;
         void timerCallback() override;
 
+        /** The shared scroll harness (#225): timer ticks, repaint requests
+            and paints under the ebs::ScrollMetrics protocol. Read it with
+            takeSnapshot() (reads first, then resets). */
+        ebs::ScrollMetrics& getScrollMetrics() noexcept { return scrollMetrics; }
+        const ebs::ScrollMetrics& getScrollMetrics() const noexcept { return scrollMetrics; }
+
     private:
         /** ebs::setTheme() broadcast: re-bake toolbar icon strokes under the
             active palette (they are SVG drawables with fixed stroke colours). */
@@ -133,6 +139,13 @@ namespace ui
         // Storage of the latest value
         float latestInputHz = 0.0f;
         float latestOutputHz = 0.0f;
+
+        // ScrollMetrics instrumentation (#225): the 1 s log window is
+        // anchored in timerCallback; a line is written only when a signal
+        // was present during the window.
+        ebs::ScrollMetrics scrollMetrics;
+        double scrollLogWindowStartMs = -1.0;
+        bool scrollWindowSawSignal = false;
 
         // Theme colours.
         static const juce::Colour kBg;

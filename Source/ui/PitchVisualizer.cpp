@@ -9,6 +9,7 @@
 #include <cmath>
 #include "OVTTheme.h"
 #include "OVTLanguages.h"
+#include "ScrollMetricsLog.h"
 
 namespace ui
 {
@@ -289,6 +290,9 @@ namespace ui
 
     void PitchVisualizer::paint (juce::Graphics& g)
     {
+        // #225: bracket every paint for the ScrollMetrics protocol.
+        const ebs::ScrollMetrics::PaintScope paintScope (scrollMetrics);
+
         const auto b = getLocalBounds();
         const int W = b.getWidth();
         const int H = b.getHeight();
@@ -810,6 +814,11 @@ namespace ui
 
     void PitchVisualizer::timerCallback()
     {
+        // #225 protocol: tick first, then the repaint request it drives.
+        scrollMetrics.recordTick();
+        if (noteInfo.valid || latestOutputHz > 0.0f)
+            scrollWindowSawSignal = true;
+
         pianoKeyboard.setCurrentPitches (latestInputHz, latestOutputHz);
 
         // Track cents for statistics
@@ -884,7 +893,27 @@ namespace ui
             // note is detected, preventing the scroll-to-bottom on silence.
         }
 
+        scrollMetrics.recordRepaintRequest();
         repaint();
+
+        // One log line per second while a signal is present. The window
+        // always resets via takeSnapshot() (read first, then reset); the
+        // line is only written for a window that saw signal.
+        const double nowMs = juce::Time::getMillisecondCounterHiRes();
+        if (scrollLogWindowStartMs < 0.0)
+        {
+            scrollLogWindowStartMs = nowMs;
+        }
+        else if (nowMs - scrollLogWindowStartMs >= 1000.0)
+        {
+            const auto snapshot = scrollMetrics.takeSnapshot();
+            // getPeer() != nullptr: a hidden tab still ticks but paints
+            // nothing - logging that window would only record paints/s=0.
+            if (scrollWindowSawSignal && getPeer() != nullptr)
+                juce::Logger::writeToLog (ovt::scrollMetricsLogLine (*this, "PitchVisualizer", snapshot));
+            scrollWindowSawSignal = false;
+            scrollLogWindowStartMs = nowMs;
+        }
     }
 
     void PitchVisualizer::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)

@@ -8,6 +8,7 @@
 #include "OVTFonts.h"
 #include "OVTTheme.h"
 #include "OVTLanguages.h"
+#include "ScrollMetricsLog.h"
 #include "../dsp/NoteUtils.h"
 #include <cmath>
 
@@ -35,7 +36,12 @@ namespace ui
         // timer tick (pendingCurveRestore flag). Loading "default" here
         // would flash the default preset before the real curve is synced.
         // We keep curve as an empty/zero-state object until synced.
-        startTimerHz (30);
+        // #225: request 120 Hz so each presentation-paced paint samples the
+        // freshest playhead. Measured (ScrollBench, 144 Hz display, JUCE
+        // timer): a 30 Hz request delivers ~21 paints/s, 120 Hz delivers
+        // ~64 paints/s - the ceiling is the Windows message-timer
+        // granularity, not paint cost (0.03 ms) or the rendering engine.
+        startTimerHz (120);
 
         // Allocate the spectral ring buffer (recent audio samples for the FFT view).
         waveformRing.setSize (1, kWaveRingCapacity);
@@ -133,6 +139,9 @@ namespace ui
 
     void PitchCurveEditor::paint (juce::Graphics& g)
     {
+        // #225: bracket every paint for the ScrollMetrics protocol.
+        const ebs::ScrollMetrics::PaintScope paintScope (scrollMetrics);
+
         const auto b = getLocalBounds();
 
         // Transparent background to let the PluginEditor gradient show through.
@@ -501,7 +510,9 @@ namespace ui
         }
 
         // === Playhead (vertical playback line) ===
-        double displayPlayhead = playheadTime;
+        // Extrapolated at paint time (#225): playheadTime itself only
+        // updates at the parent editor's 30 Hz feed rate.
+        const double displayPlayhead = getDisplayPlayheadTime();
         if (displayPlayhead >= scrollOffset && displayPlayhead <= scrollOffset + timeVisible)
         {
             const float x = static_cast<float> (timeToX (displayPlayhead));
@@ -680,7 +691,35 @@ namespace ui
 
     void PitchCurveEditor::timerCallback()
     {
+        // #225 protocol: tick first, then the repaint request it drives.
+        // paint() samples the freshest playheadTime, so the painted cadence
+        // is min(request cadence, presentation cadence) - the request rate
+        // is what step 3 of the chantier tunes, per surface, by measurement.
+        scrollMetrics.recordTick();
+        scrollMetrics.recordRepaintRequest();
         repaint();
+
+        // One log line per second while the playhead advances. The window
+        // always resets via takeSnapshot() (read first, then reset); the
+        // line is only written for a window in which the playhead moved.
+        const double nowMs = juce::Time::getMillisecondCounterHiRes();
+        if (scrollLogWindowStartMs < 0.0)
+        {
+            scrollLogWindowStartMs = nowMs;
+            scrollPlayheadAtWindowStart = playheadTime;
+        }
+        else if (nowMs - scrollLogWindowStartMs >= 1000.0)
+        {
+            const bool playheadAdvanced = playheadTime != scrollPlayheadAtWindowStart;
+            const auto snapshot = scrollMetrics.takeSnapshot();
+            // getPeer() != nullptr: a hidden tab still ticks (and its
+            // playhead advances) but paints nothing - logging that window
+            // would only record paints/s=0 noise.
+            if (playheadAdvanced && getPeer() != nullptr)
+                juce::Logger::writeToLog (ovt::scrollMetricsLogLine (*this, "PitchCurveEditor", snapshot));
+            scrollLogWindowStartMs = nowMs;
+            scrollPlayheadAtWindowStart = playheadTime;
+        }
     }
 
     void PitchCurveEditor::addHarmonySamples (double time, const juce::Array<float>& freqs)
@@ -1762,9 +1801,48 @@ namespace ui
         // -> leave the view untouched (the loop is a deliberate user
         // setting, not a seek to reveal).
 
+        // #225: measure the transport rate between successive sets so
+        // paint() can extrapolate between the parent editor's 30 Hz
+        // updates. A seek resyncs (rate 0 until re-measured); a loop wrap
+        // keeps the rate (the wrap is normal advance, handled above); a
+        // paused transport measures 0 and stops extrapolating.
+        {
+            const double nowMs = juce::Time::getMillisecondCounterHiRes();
+            if (isSeek)
+            {
+                playheadRate = 0.0;
+            }
+            else if (playheadSetMs >= 0.0)
+            {
+                const double dtWallSec = (nowMs - playheadSetMs) / 1000.0;
+                const double dtPlayhead = time - playheadTime;
+                if (dtWallSec > 0.005 && dtPlayhead >= 0.0)
+                {
+                    const double measured = dtPlayhead / dtWallSec;
+                    playheadRate = measured <= 4.0 ? measured : 0.0;
+                }
+                else if (dtPlayhead < 0.0 && ! isWrap)
+                {
+                    playheadRate = 0.0;
+                }
+            }
+            playheadSetMs = nowMs;
+        }
+
         playheadTime = time;
         loopingPlayhead = isLooping;
         repaint();
+    }
+
+    double PitchCurveEditor::getDisplayPlayheadTime() const
+    {
+        if (playheadRate <= 0.0 || playheadSetMs < 0.0)
+            return playheadTime;
+
+        // 50 ms horizon cap (the Waveform precedent): a stalled feed must
+        // not let the painted line run away from the transport.
+        const double elapsedMs = juce::jmin (juce::Time::getMillisecondCounterHiRes() - playheadSetMs, 50.0);
+        return playheadTime + playheadRate * elapsedMs / 1000.0;
     }
 
     void PitchCurveEditor::returnToStart()
@@ -1775,6 +1853,8 @@ namespace ui
         // Preserves zoom and pitch range.
         scrollOffset = 0.0;
         playheadTime = 0.0;
+        playheadRate = 0.0;
+        playheadSetMs = -1.0;
         repaint();
     }
 

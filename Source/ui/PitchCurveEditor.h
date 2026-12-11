@@ -60,6 +60,12 @@ namespace ui
         /// Access to the curve (read-only recommended from outside).
         const ovtdsp::PitchCurve& getCurve() const { return curve; }
 
+        /** The shared scroll harness (#225): timer ticks, repaint requests
+            and paints under the ebs::ScrollMetrics protocol. Read it with
+            takeSnapshot() (reads first, then resets). */
+        ebs::ScrollMetrics& getScrollMetrics() noexcept { return scrollMetrics; }
+        const ebs::ScrollMetrics& getScrollMetrics() const noexcept { return scrollMetrics; }
+
         /// Replaces the curve (e.g. after loading a preset).
         /// Also resets the editing options (snap, grid, step) to their
         /// default values to avoid UI state conflicts.
@@ -367,6 +373,21 @@ namespace ui
 
         // Playhead position (seconds). 0 by default.
         double playheadTime = 0.0;
+
+        // Paint-time playhead extrapolation (#225): the parent editor feeds
+        // setPlayheadTime() at 30 Hz; paint extrapolates from the last set
+        // value at the measured transport rate (50 ms horizon cap) so the
+        // line glides between updates instead of stepping at the feed rate.
+        double playheadRate = 0.0;    // transport seconds per wall second
+        double playheadSetMs = -1.0;  // hi-res ms of the last setPlayheadTime
+        double getDisplayPlayheadTime() const;
+
+        // ScrollMetrics instrumentation (#225): the 1 s log window is
+        // anchored in timerCallback; a line is written only when the
+        // playhead advanced during the window.
+        ebs::ScrollMetrics scrollMetrics;
+        double scrollLogWindowStartMs = -1.0;
+        double scrollPlayheadAtWindowStart = 0.0;
 
         // Hover cursor (horizontal line + note/Hz readout).
         float hoverMouseX = 0.0f;
