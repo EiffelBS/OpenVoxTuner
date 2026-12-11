@@ -53,6 +53,8 @@
 
 ## スクリーンショット
 
+**1.0 の新機能** — [新機能を見る](../docs/releases/v1.0.0.ja.md)
+
 <p align="center">
   <img src="../assets/screenshots/main_screen.png" width="80%" alt="OpenVoxTuner メインウィンドウ">
 </p>
@@ -66,6 +68,13 @@
 </p>
 <p align="center">
   <img src="../assets/screenshots/harmony_types.png" width="80%" alt="ハーモニータイプ">
+</p>
+<p align="center">
+  <img src="../assets/screenshots/guided_tour.png" width="80%" alt="ガイドツアー">
+</p>
+<p align="center">
+  <img src="../assets/screenshots/effects_open.png" width="45%" alt="開いた Effects フレーム">
+  <img src="../assets/screenshots/reverb_sends.png" width="45%" alt="リバーブセンド">
 </p>
 
 </details>

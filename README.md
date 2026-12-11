@@ -38,6 +38,8 @@
 
 ## Screenshots
 
+**New in 1.0** — [see what's new](docs/releases/v1.0.0.md)
+
 <p align="center">
   <img src="assets/screenshots/main_screen.png" width="80%" alt="OpenVoxTuner main window">
 </p>
@@ -51,6 +53,13 @@
 </p>
 <p align="center">
   <img src="assets/screenshots/harmony_types.png" width="80%" alt="Harmony types">
+</p>
+<p align="center">
+  <img src="assets/screenshots/guided_tour.png" width="80%" alt="Guided tour">
+</p>
+<p align="center">
+  <img src="assets/screenshots/effects_open.png" width="45%" alt="Effects frame expanded">
+  <img src="assets/screenshots/reverb_sends.png" width="45%" alt="Reverb sends">
 </p>
 
 </details>

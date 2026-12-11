@@ -53,6 +53,8 @@
 
 ## Captures
 
+**Nouveau en 1.0** — [voir les nouveautés](../docs/releases/v1.0.0.fr.md)
+
 <p align="center">
   <img src="../assets/screenshots/main_screen.png" width="80%" alt="Fenêtre principale OpenVoxTuner">
 </p>
@@ -66,6 +68,13 @@
 </p>
 <p align="center">
   <img src="../assets/screenshots/harmony_types.png" width="80%" alt="Types d'harmonie">
+</p>
+<p align="center">
+  <img src="../assets/screenshots/guided_tour.png" width="80%" alt="Tour guidé">
+</p>
+<p align="center">
+  <img src="../assets/screenshots/effects_open.png" width="45%" alt="Frame Effets déplié">
+  <img src="../assets/screenshots/reverb_sends.png" width="45%" alt="Sends de réverbération">
 </p>
 
 </details>

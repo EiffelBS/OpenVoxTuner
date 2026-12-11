@@ -53,6 +53,8 @@
 
 ## 截图
 
+**1.0 新功能** — [查看新功能](../docs/releases/v1.0.0.zh.md)
+
 <p align="center">
   <img src="../assets/screenshots/main_screen.png" width="80%" alt="OpenVoxTuner 主窗口">
 </p>
@@ -66,6 +68,13 @@
 </p>
 <p align="center">
   <img src="../assets/screenshots/harmony_types.png" width="80%" alt="和声类型">
+</p>
+<p align="center">
+  <img src="../assets/screenshots/guided_tour.png" width="80%" alt="引导游览">
+</p>
+<p align="center">
+  <img src="../assets/screenshots/effects_open.png" width="45%" alt="展开的效果框架">
+  <img src="../assets/screenshots/reverb_sends.png" width="45%" alt="混响发送">
 </p>
 
 </details>
