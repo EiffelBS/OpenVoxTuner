@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://opensource.org/license/agpl-v3"><img src="https://img.shields.io/badge/License-AGPL_v3-blue.svg?color=3F51B5&style=for-the-badge&label=License&logoColor=000000&labelColor=ececec" alt="ライセンス: AGPLv3"></a>
-  <img src="https://img.shields.io/badge/C++-17-blue.svg?style=for-the-badge&logo=cplusplus&logoColor=000000&labelColor=ececec" alt="C++17">
+  <img src="https://img.shields.io/badge/C++-20-blue.svg?style=for-the-badge&logo=cplusplus&logoColor=000000&labelColor=ececec" alt="C++20">
   <img src="https://img.shields.io/badge/JUCE-8-orange.svg?style=for-the-badge&labelColor=ececec" alt="JUCE 8">
   <img src="https://img.shields.io/badge/Platform-Win%20%7C%20Mac-lightgrey.svg?style=for-the-badge&labelColor=ececec" alt="プラットフォーム">
   <img src="https://img.shields.io/badge/Format-VST3%20%7C%20AU%20%7C%20Standalone-green.svg?style=for-the-badge&labelColor=ececec" alt="フォーマット">
@@ -15,7 +15,7 @@
 <h3 align="center">ボーカルのためのリアルタイムピッチ補正・ハーモニー生成</h3>
 
 <p align="center">
-  VST3 / AU / Standalone &mdash; JUCE 8 (C++17) で構築
+  VST3 / AU / Standalone &mdash; JUCE 8 (C++20) で構築
 </p>
 
 <p align="center">
@@ -80,7 +80,7 @@
 - **Speed & Amount** — 戻りエンベロープとドライ/ウェットミックスにより、自然またはロボット的なレスポンスを実現
 - **Humanize** — 微かなランダムな変動を加え、より自然なサウンドに（0〜50 セント）
 - **Vibrato Preserve** — 補正を通して歌手の自然なビブラートを保持（0〜100 %）
-- **声質タイプ** — ピッチ検出の範囲を制限（Universal、Bass、Baritone、Tenor、Alto、Soprano）
+- **声質タイプ** — ピッチ検出の範囲を制限（Universal、Bass、Baritone、Tenor、Alto、Soprano） オプションのモードでは歌声のテッシトゥーラを測定し、合うレジスターを提案したり、自動で適用したりします。
 - **レイテンシーモード** — Direct Monitoring、Low Latency、Quality、Safe
 
 ### キー検出
@@ -91,8 +91,11 @@
 
 ### エフェクト
 
-- **フォルマント処理** — 3 モード（Legacy、MultiFormant、Allpass）と複数の保持戦略（LPC クロスシンセシス対応）
-- **リバーブ** — ミックス調整可能な内蔵リバーブ
+- **フォルマント処理** — 3モード（Legacy、MultiFormant、Allpass）と複数の保持戦略
+- **リバーブ** — 短いルームと長いホールの2つの共有ルームに、ボイスごとの量で供給します。リードやハーモニーをオンにして、各ボイスが各ルームにどれだけ行くか設定できます。サイドチェーンダッカーが、歌声の下でルームとテンポディレイのエコーを下げ、フレーズの合間に再び花開かせます。
+- **ディエッサー** — シビランスを抑えます。帯域はボイス・タイプに追従します。
+- **サチュレーション** — 出力にドライブと温かみを加え、レベルは自動で保持されます。
+- **テンポ同期ディレイ** — ホスト（またはARA）のテンポに同期したステレオのピンポンディレイ。1/8から1/2（付点音符含む）のディビジョン、ミックスとフィードバック付きです。
 - **ノイズゲート** — スレッショルド制御付き入力ゲート（-80 〜 0 dB）
 - **アップワードコンプレッサー** — ピッチ検出前に静かな部分を持ち上げる
 
@@ -129,6 +132,7 @@
 
 ### その他
 
+- **ガイドツアー** — 初回起動時の5ステップのオンボーディングツアー（歯車メニューのインターフェースサブメニューから再生可能）、さらにA/Bとモーフ、エフェクトとセンド、高度なチューニング、ハーモニーブロック、ライブビジュアライザの上級ガイドを6言語で提供します
 - MIDI ノート出力（検出されたピッチから生成）
 - MIDI ターゲット（受信 MIDI が補正ピッチを制御）
 - カードベースのギャラリー UI によるカーブプリセット
@@ -171,14 +175,14 @@ OpenVoxTuner は開発を加速するために AI コーディングアシスタ
 │  │  ├─ PitchVisualizer.*        # ピッチ可視化
 │  │  ├─ PianoKeyboard.*          # ピアノウィジェット
 │  │  ├─ ScaleKeyboardComponent.* # スケールキーボード表示
-│  │  ├─ LookAndFeel.*            # カスタム Look and Feel
+│  │  ├─ ScrollMetricsLog.h            # ScrollMetrics ログライン用ヘルパー (#225)
 │  │  ├─ OVTTheme.h               # テーマカラーと共有波形レンダラー
 │  │  ├─ OVTFonts.h               # フォントヘルパー
 │  │  └─ OVTLanguages.h           # 多言語翻訳
 │  ├─ external/presonus/          # PreSonus 拡張（Studio One）
 │  ├─ resources/                  # バイナリリソース（BuildInfo.h.in）
 │  ├─ PluginProcessor.*           # メインオーディオプロセッサー
-│  └─ PluginEditor.*              # メインエディター UI
+│  └─ PluginEditor.* （PluginEditor*.cpp に分割）              # メインエディター UI
 ├─ scripts/                       # ビルド・開発スクリプト
 │  ├─ build.ps1                   # Windows ビルド
 │  ├─ build_installer.ps1         # Windows インストーラー（Inno Setup）

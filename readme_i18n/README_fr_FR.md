@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://opensource.org/license/agpl-v3"><img src="https://img.shields.io/badge/License-AGPL_v3-blue.svg?color=3F51B5&style=for-the-badge&label=License&logoColor=000000&labelColor=ececec" alt="Licence : AGPLv3"></a>
-  <img src="https://img.shields.io/badge/C++-17-blue.svg?style=for-the-badge&logo=cplusplus&logoColor=000000&labelColor=ececec" alt="C++17">
+  <img src="https://img.shields.io/badge/C++-20-blue.svg?style=for-the-badge&logo=cplusplus&logoColor=000000&labelColor=ececec" alt="C++20">
   <img src="https://img.shields.io/badge/JUCE-8-orange.svg?style=for-the-badge&labelColor=ececec" alt="JUCE 8">
   <img src="https://img.shields.io/badge/Platform-Win%20%7C%20Mac-lightgrey.svg?style=for-the-badge&labelColor=ececec" alt="Plateformes">
   <img src="https://img.shields.io/badge/Format-VST3%20%7C%20AU%20%7C%20Standalone-green.svg?style=for-the-badge&labelColor=ececec" alt="Formats">
@@ -15,7 +15,7 @@
 <h3 align="center">Correction de hauteur et génération d'harmonie en temps réel pour la voix</h3>
 
 <p align="center">
-  VST3 / AU / Standalone &mdash; construit avec JUCE 8 (C++17)
+  VST3 / AU / Standalone &mdash; construit avec JUCE 8 (C++20)
 </p>
 
 <p align="center">
@@ -80,7 +80,7 @@
 - **Vitesse & montant** — enveloppe de rattrapage + mélange sec/humide pour une réponse naturelle ou robotique
 - **Humanize** — ajout de variations aléatoires subtiles pour un son plus naturel (0-50 cents)
 - **Préservation du vibrato** — conserve le vibrato naturel du chanteur à travers la correction (0-100%)
-- **Type de voix** — contraint la plage de détection (Universel, Basse, Baryton, Ténor, Alto, Soprano)
+- **Type de voix** — contraint la plage de détection (Universel, Basse, Baryton, Ténor, Alto, Soprano) Un mode optionnel mesure la tessiture du chanteur et suggère le registre adapté, ou l'applique pour vous.
 - **Mode de latence** — Monitoring direct, Basse latence, Qualité, Sécurité
 
 ### Détection de tonalité
@@ -91,8 +91,11 @@
 
 ### Effets
 
-- **Traitement de formants** — 3 modes (Legacy, MultiFormant, Allpass) avec plusieurs stratégies de préservation ( LPC cross-synthesis disponible)
-- **Réverbération** — réverb intégrée avec mix réglable
+- **Traitement de formants** — 3 modes (Legacy, MultiFormant, Allpass) avec plusieurs stratégies de préservation
+- **Réverbération** — deux salles partagées (une courte Room et la longue Hall) alimentées par des quantités par voix : activez Lead et/ou Harmony, puis réglez la quantité de chaque voix envoyée dans chaque salle. Un ducker sidechain baisse les salles et les échos du delay tempo sous la voix, puis les laisse refleurir entre les phrases.
+- **De-Esser** — atténue les sifflantes ; la bande suit le type de voix
+- **Saturation** — ajoute drive et chaleur en sortie, avec niveau tenu automatiquement
+- **Delay tempo** — écho ping-pong stéréo verrouillé au tempo (hôte ou ARA), divisions de 1/8 à 1/2 incluant les notes pointées, avec mix et feedback
 - **Gate de bruit** — gate d'entrée avec seuil (-80 à 0 dB)
 - **Compresseur ascendant** — relève les passages calmes avant la détection de hauteur
 
@@ -129,6 +132,7 @@
 
 ### Divers
 
+- **Visites guidées** — tutoriel d'onboarding en cinq étapes au premier lancement (rejouable depuis le menu gear, sous-menu Interface), plus des guides avancés pour A/B & morph, effets & sends, tuning avancé, le bloc Harmonies et le visualiseur Live, en six langues
 - Sortie de note MIDI (générée à partir de la hauteur détectée)
 - Cible MIDI (MIDI entrant contrôle la hauteur de correction)
 - Préréglages de courbe avec galerie à cartes
@@ -171,14 +175,14 @@ OpenVoxTuner utilise des assistants de codage IA pour accélérer le développem
 │  │  ├─ PitchVisualizer.*        # Visualisation de hauteur
 │  │  ├─ PianoKeyboard.*          # Widget clavier de piano
 │  │  ├─ ScaleKeyboardComponent.* # Affichage clavier de gamme
-│  │  ├─ LookAndFeel.*            # Look and feel personnalisé
+│  │  ├─ ScrollMetricsLog.h            # Helper de ligne de log ScrollMetrics (#225)
 │  │  ├─ OVTTheme.h               # Couleurs de thème et rendu de waveform partagé
 │  │  ├─ OVTFonts.h               # Helpers de polices
 │  │  └─ OVTLanguages.h           # Traductions multilingues
 │  ├─ external/presonus/          # Extensions PreSonus (Studio One)
 │  ├─ resources/                  # Ressources binaires (BuildInfo.h.in)
 │  ├─ PluginProcessor.*           # Processeur audio principal
-│  └─ PluginEditor.*              # UI de l'éditeur principal
+│  └─ PluginEditor.* (+ sections PluginEditor*.cpp découpées)              # UI de l'éditeur principal
 ├─ scripts/                       # Scripts de build et de développement
 │  ├─ build.ps1                   # Build Windows
 │  ├─ build_installer.ps1         # Installateur Windows (Inno Setup)

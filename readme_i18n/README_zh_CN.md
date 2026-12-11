@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://opensource.org/license/agpl-v3"><img src="https://img.shields.io/badge/License-AGPL_v3-blue.svg?color=3F51B5&style=for-the-badge&label=License&logoColor=000000&labelColor=ececec" alt="许可证: AGPLv3"></a>
-  <img src="https://img.shields.io/badge/C++-17-blue.svg?style=for-the-badge&logo=cplusplus&logoColor=000000&labelColor=ececec" alt="C++17">
+  <img src="https://img.shields.io/badge/C++-20-blue.svg?style=for-the-badge&logo=cplusplus&logoColor=000000&labelColor=ececec" alt="C++20">
   <img src="https://img.shields.io/badge/JUCE-8-orange.svg?style=for-the-badge&labelColor=ececec" alt="JUCE 8">
   <img src="https://img.shields.io/badge/Platform-Win%20%7C%20Mac-lightgrey.svg?style=for-the-badge&labelColor=ececec" alt="平台">
   <img src="https://img.shields.io/badge/Format-VST3%20%7C%20AU%20%7C%20Standalone-green.svg?style=for-the-badge&labelColor=ececec" alt="格式">
@@ -15,7 +15,7 @@
 <h3 align="center">面向人声的实时音高校正与和声生成</h3>
 
 <p align="center">
-  VST3 / AU / Standalone &mdash; 使用 JUCE 8 (C++17) 构建
+  VST3 / AU / Standalone &mdash; 使用 JUCE 8 (C++20) 构建
 </p>
 
 <p align="center">
@@ -80,7 +80,7 @@
 - **速度与强度** — 回拉包络与干湿混合，实现自然或机器人化响应
 - **人性化** — 添加微妙的随机变化以获得更自然的声音（0–50 音分）
 - **颤音保持** — 在校正过程中保留歌手的自然颤音（0–100%）
-- **声部类型** — 限制音高检测范围（通用、男低音、男中音、男高音、女中音、女高音）
+- **声部类型** — 限制音高检测范围（通用、男低音、男中音、男高音、女中音、女高音） 可选模式会测量演唱者的音域，并建议合适的声部，或代为应用。
 - **延迟模式** — Direct Monitoring、Low Latency、Quality、Safe
 
 ### 调性检测
@@ -91,8 +91,11 @@
 
 ### 效果
 
-- **共振峰处理** — 3 种模式（Legacy、MultiFormant、Allpass）与多种保持策略（支持 LPC 交叉合成）
-- **混响** — 内置混响，可调节混合比例
+- **共振峰处理** — 3 种模式（Legacy、MultiFormant、Allpass）与多种保持策略
+- **混响** — 两个共享混响室（短 Room 与长 Hall），按声部量供给：打开 Lead 和/或 Harmony，然后设置每个声部送入每个混响室的量。侧链闪避器会在人声下方压低混响室与 tempo 延迟回声，并在乐句间让它们重新绽放。
+- **去齿音** — 驯化齿音；频段跟随声部类型
+- **饱和** — 为输出添加驱动与暖意，电平自动保持
+- **Tempo 同步延迟** — 与宿主 tempo（或 ARA）锁定的立体声乒乓回声，音符时值从 1/8 到 1/2（含附点音符），带 Mix 与 Feedback
 - **噪声门** — 带阈值控制的输入门（-80 至 0 dB）
 - **上行压缩器** — 在音高检测前提升安静段落
 
@@ -129,6 +132,7 @@
 
 ### 其他
 
+- **引导教程** — 首次启动时的五步入门教程（可通过齿轮菜单的 Interface 子菜单重播），以及 A/B 与变形、效果与发送、高级调音、和声区块和实时可视化的高级指南，共六种语言
 - MIDI 音符输出（由检测到的音高生成）
 - MIDI 目标（传入 MIDI 控制校正音高）
 - 带卡片式画廊 UI 的曲线预设
@@ -171,14 +175,14 @@ OpenVoxTuner 使用 AI 编程助手来加速开发，始终在严格的人工监
 │  │  ├─ PitchVisualizer.*        # 音高可视化
 │  │  ├─ PianoKeyboard.*          # 钢琴控件
 │  │  ├─ ScaleKeyboardComponent.* # 音阶键盘显示
-│  │  ├─ LookAndFeel.*            # 自定义外观
+│  │  ├─ ScrollMetricsLog.h            # ScrollMetrics 日志行辅助 (#225)
 │  │  ├─ OVTTheme.h               # 主题颜色与共享波形渲染器
 │  │  ├─ OVTFonts.h               # 字体辅助
 │  │  └─ OVTLanguages.h           # 多语言翻译
 │  ├─ external/presonus/          # PreSonus 扩展（Studio One）
 │  ├─ resources/                  # 二进制资源（BuildInfo.h.in）
 │  ├─ PluginProcessor.*           # 主音频处理器
-│  └─ PluginEditor.*              # 主编辑器 UI
+│  └─ PluginEditor.* （拆分为 PluginEditor*.cpp 各部分）              # 主编辑器 UI
 ├─ scripts/                       # 构建与开发脚本
 │  ├─ build.ps1                   # Windows 构建
 │  ├─ build_installer.ps1         # Windows 安装程序（Inno Setup）
