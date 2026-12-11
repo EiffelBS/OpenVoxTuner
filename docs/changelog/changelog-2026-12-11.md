@@ -135,3 +135,12 @@ New ebs::GuidedTour in eiffelbs-ui v0.93.11 (generic spotlight overlay: dimmed s
 - i18n: 15 new keys in all six locales; a language switch mid-tour rebuilds the step strings in place.
 
 Human verdict: auto-start confirmed on a fresh state; menu replay confirmed. Tests 234 OK / 0 FAILED.
+
+## Output limiter attack clicks - gain lookahead window + smoothed attack
+
+Human report: scratching/clicking artefacts whenever the level reached or exceeded the limiter ceiling (red zone), although the limiter is supposed to handle overages cleanly. Root cause measured in code: the attack was instantaneous - the gain stepped on the very crest sample, a gain discontinuity = click on every loud transient (the 8-sample FIR lookahead only aligned the step with the crest, it did not smooth it).
+
+- Gain lookahead window: detector peaks are stored by emission time and the applied gain for an emitted sample is the minimum target over the next 64 samples, so the gain reduction is fully in place before the crest sounds. Total declared latency 8 (FIR) + 64 (gain lookahead) = 72 samples, reported through setLatencySamples as before.
+- Smoothed gain (tau = 4 samples attack, existing 120 ms release; state kept in double so the release cannot stall below unity in float rounding - caught by the silence-decay test). The envelope follower is kept for meter reporting; the release floor also comes from it, so low-frequency material no longer pumps the gain back up between cycles.
+- Safety margin 0.975 -> 0.88 (closing target -2.11 dBFS, under the soft-clip knee): with the now-constant steady gain, the soft clip's harmonics reconstructed +0.71 dB over the ceiling in the true-peak estimator; the margin absorbs that residual and steady material now passes the clip transparently.
+- Tests: new regression asserting no per-sample gain step under an instantaneous attack may have (Test 6b, implied-gain step < 0.12 vs ~0.38 before); steady-state gain exactness re-asserted after settling (Test 11 rewritten); latency invariant updated to filter delay + gain lookahead (TruePeak Test 17). Full suite 235 OK / 0 FAILED. Human verdict: artefacts gone at the ceiling, limiting still catches peaks.

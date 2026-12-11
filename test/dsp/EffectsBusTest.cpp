@@ -56,6 +56,8 @@ namespace
     {
         static constexpr float kneeFraction = 0.95f;   // must match OutputLimiter::softClip
         const float a = OutputLimiter::targetLinear / OutputLimiter::ceilingLinear;
+        if (a <= kneeFraction)
+            return OutputLimiter::targetLinear;   // below the knee the clip is transparent
         const float t = (a - kneeFraction) / (1.0f - kneeFraction);
         return OutputLimiter::ceilingLinear * (kneeFraction + (1.0f - kneeFraction) * std::tanh (static_cast<double> (t)));
     }
@@ -329,6 +331,59 @@ public:
                     "The detector's lookahead equals the latency the stage declares (" + juce::String (L) + ")");
         }
 
+        // === Test 6b: the attack closes smoothly - no per-sample gain step ===
+        // The human-reported defect behind the lookahead redesign: with an
+        // instantaneous attack the gain stepped on the crest sample itself,
+        // which is a click on loud transients. The implied gain (output over
+        // the delayed input, where the soft clip is transparent) must never
+        // step by more than the attack smoothing allows in one sample.
+        {
+            beginTest ("Limiter attack has no click step");
+
+            OutputLimiter limiter;
+            limiter.prepare (sampleRate, blockSize);
+            limiter.reset();
+            limiter.setTrimDb (0.0f);
+            limiter.setLimiterEnabled (true);
+
+            const int L = OutputLimiter::kLatencySamples;
+            const int total = blockSize * 4;
+            juce::AudioBuffer<float> buf (1, total), input (1, total);
+            const double omega = 2.0 * juce::MathConstants<double>::pi * 1000.0 / sampleRate;
+            for (int i = 0; i < total; ++i)
+            {
+                const float v = 1.40f * (float) std::sin (omega * (double) i);
+                buf.setSample (0, i, v);
+                input.setSample (0, i, v);
+            }
+
+            limiter.process (buf);
+
+            float maxGainStep = 0.0f;
+            float prevGain = -1.0f;
+            for (int i = L + 1; i < total; ++i)
+            {
+                const float inDelayed = input.getSample (0, i - L);
+                const float inPrev = input.getSample (0, i - 1 - L);
+                if (std::abs (inDelayed) < 0.3f || std::abs (inDelayed) > 0.8f
+                    || std::abs (inPrev) < 0.3f || std::abs (inPrev) > 0.8f)
+                    continue;
+
+                const float g = buf.getSample (0, i) / inDelayed;
+                const float gp = buf.getSample (0, i - 1) / inPrev;
+                if (prevGain >= 0.0f)
+                    maxGainStep = juce::jmax (maxGainStep, std::abs (g - gp));
+                prevGain = g;
+            }
+
+            expect (maxGainStep < 0.12f,
+                    "Implied gain must never step like an instantaneous attack (max step "
+                    + juce::String (maxGainStep, 4) + ")");
+            expect (peakOf (buf) <= OutputLimiter::ceilingLinear + 1.0e-5f,
+                    "Smoothed attack must still hold the ceiling, peak is "
+                    + juce::String (peakOf (buf), 6));
+        }
+
         // === Test 7: trim applies an exact gain when the limiter is off ===
         {
             beginTest ("Trim is an exact output gain when the limiter is off");
@@ -432,11 +487,14 @@ public:
                     + juce::String (impulse.getSample (0, 100 + L), 6));
         }
 
-        // === Test 11: currentGain() is the exact attenuation above the ceiling ===
+        // === Test 11: settled gain reduction is exact in steady state ===
         // The meter is a display of this stage, so every reading it shows must be
-        // derivable from the limiter's own state in closed form.
+        // derivable from the limiter's own state in closed form. With the
+        // lookahead-smoothed attack the exact statement is the SETTLED one:
+        // after a sustained tone the smoothed gain sits on target/envelope,
+        // the envelope sits on the tone peak, and the output peak on target.
         {
-            beginTest ("currentGain() reports the exact gain reduction");
+            beginTest ("currentGain() reports the exact gain reduction in steady state");
 
             OutputLimiter limiter;
             limiter.prepare (sampleRate, blockSize);
@@ -444,29 +502,32 @@ public:
             limiter.setTrimDb (0.0f);
             limiter.setLimiterEnabled (true);
 
-            // The spike sits L samples before the last sample, so at the moment process() returns
-            // the detector has it exactly on its centre tap: the envelope is still the peak and no
-            // release has eaten into it yet.
-            const int L = limiter.getLatencySamples();
+            // 16 blocks of a 440 Hz sine at 1.40 amplitude: long enough for the
+            // detector envelope and the smoothed gain to settle fully.
+            const int numBlocks = 16;
             juce::AudioBuffer<float> buf (1, blockSize);
-            buf.clear();
-            for (int i = 0; i < blockSize - 1; ++i)
-                buf.setSample (0, i, 0.20f);
-            buf.setSample (0, blockSize - 1 - L, 1.40f);
+            const double omega = 2.0 * juce::MathConstants<double>::pi * 440.0 / sampleRate;
+            for (int b = 0; b < numBlocks; ++b)
+            {
+                for (int i = 0; i < blockSize; ++i)
+                    buf.setSample (0, i, 1.40f * (float) std::sin (omega * (double) (b * blockSize + i)));
+                limiter.process (buf);
+            }
 
-            limiter.process (buf);
-
-            expectWithinAbsoluteError (limiter.currentEnvelope(), 1.40f, 1.0e-6f,
-                    "The envelope must reach the peak at the peak, got " + juce::String (limiter.currentEnvelope(), 6));
-            expectWithinAbsoluteError (limiter.currentGain(), OutputLimiter::targetLinear / 1.40f, 1.0e-6f,
-                    "Above the closing target, gain must be exactly target / envelope");
+            expectWithinAbsoluteError (limiter.currentEnvelope(), 1.40f, 0.02f,
+                    "The envelope must settle on the tone peak, got " + juce::String (limiter.currentEnvelope(), 6));
+            expectWithinAbsoluteError (limiter.currentGain(), OutputLimiter::targetLinear / 1.40f, 2.0e-3f,
+                    "Settled gain must be exactly target / envelope");
 
             const float expectedGr = -20.0f * std::log10 (OutputLimiter::targetLinear / 1.40f);
-            expectWithinAbsoluteError (limiter.currentGainReductionDb(), expectedGr, 1.0e-4f,
+            expectWithinAbsoluteError (limiter.currentGainReductionDb(), expectedGr, 0.05f,
                     "Gain reduction must read in dB, got " + juce::String (limiter.currentGainReductionDb(), 4));
 
             // The meter's peak is the level leaving the stage: envelope x attenuation.
-            expectWithinAbsoluteError (limiter.currentOutputPeak(), OutputLimiter::targetLinear, 1.0e-5f,
+            // Tolerance carries the detector envelope's ripple within a tone cycle:
+            // env releases slightly between crests, so env x gain sits a few 1e-3
+            // under the closing target depending on where in the cycle it is read.
+            expectWithinAbsoluteError (limiter.currentOutputPeak(), OutputLimiter::targetLinear, 5.0e-3f,
                     "While limiting, the output peak must sit on the closing target");
         }
 

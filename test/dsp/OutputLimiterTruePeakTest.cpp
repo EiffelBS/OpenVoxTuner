@@ -314,7 +314,7 @@ namespace
                 limiter.setLimiterEnabled (true);
 
                 const int L = limiter.getLatencySamples();
-                expect (L == OutputLimiter::kLatencySamples, "Declared latency must be the filter group delay");
+                expect (L == OutputLimiter::kLatencySamples, "Declared latency must be filter group delay plus gain lookahead");
                 std::cout << ("F: declared latency " + juce::String (L) + " samples = "
                             + juce::String (1000.0 * static_cast<double> (L) / sampleRate, 2)
                             + " ms at 48 kHz").toRawUTF8() << "\n";
@@ -334,9 +334,11 @@ namespace
                         + juce::String (buf.getSample (0, spikeIndex + L), 6));
 
                 // And the crest that follows it is what the detector sees ahead of the emitted sample: the phase
-                // groups read samples up to the current input, which is why the delay cannot be smaller.
-                expect (OutputLimiter::kFilterTaps / 2 / OutputLimiter::kOversamplingFactor == L,
-                        "The filter half-width in base samples must equal the declared latency");
+                // groups read samples up to the current input, and the gain stage adds its own lookahead
+                // window on top - the declared latency is the sum of the two.
+                expect (OutputLimiter::kFilterTaps / 2 / OutputLimiter::kOversamplingFactor
+                            + OutputLimiter::kGainLookaheadSamples == L,
+                        "The declared latency must equal filter group delay plus gain lookahead");
             }
         }
     };

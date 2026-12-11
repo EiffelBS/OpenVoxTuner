@@ -29,10 +29,13 @@ namespace ovtdsp
      * samples can hand a host peaks past 0 dBFS.
      *
      * Reconstructing a crest needs the samples AFTER it, so the stage looks ahead by
-     * exactly its filter group delay: `kLatencySamples` (8 samples at any sample rate,
-     * about 0.17 ms). That is declared to the host through setLatencySamples(), never
-     * hidden. The envelope attacks instantly on the detected crest and releases with a
-     * one-pole time constant, so the gain curve stays continuous and click-free.
+     * its filter group delay (8 samples) plus a gain-lookahead window
+     * (`kGainLookaheadSamples`, 64 samples): `kLatencySamples` in total (72 samples,
+     * about 1.5 ms at 48 kHz), declared to the host through setLatencySamples(), never
+     * hidden. The gain applied to a crest is the minimum target over that lookahead
+     * window, smoothed with a short attack (tau = 4 samples) and the 120 ms release,
+     * so it has closed BEFORE the crest instead of stepping on it - an instantaneous
+     * attack is a gain discontinuity, i.e. a click, on every loud transient.
      *
      * After the gain, a soft-clip stage bounds the sample values: below the knee it is
      * transparent, above it the curve saturates smoothly toward the ceiling, so any
@@ -49,13 +52,16 @@ namespace ovtdsp
         // meter reads, applied to the reconstructed crest and not only to stored samples.
         static constexpr float ceilingLinear = 0.891f;
 
-        // The gain closes to a target slightly BELOW the declared ceiling (kSafetyMargin = 0.975,
-        // i.e. -1.22 dBFS). Measured reason: the detector reads the INPUT crest, and the soft clip
-        // then shapes the OUTPUT, adding ringing the detector cannot see. With the gain closing on
-        // the ceiling itself, a full-scale noise burst measured +0.19 dB above it (-0.81 dBFS) and a
-        // square wave +0.07 dB. The margin absorbs that residual, so what a true-peak meter reads
-        // stays at or under -1 dBFS, which is the guarantee the ceiling claims.
-        static constexpr float kSafetyMargin = 0.975f;
+        // The gain closes to a target BELOW the declared ceiling (kSafetyMargin = 0.88,
+        // i.e. -2.11 dBFS, under the soft-clip knee so steady material passes the
+        // clip transparently). Measured reason: the detector reads the INPUT crest,
+        // and the soft clip then shapes the OUTPUT, adding harmonics the detector
+        // cannot see; with the previous margin (0.975, just above the knee) a steady
+        // tone reconstructed +0.71 dB over the ceiling through the clip's harmonics,
+        // and at 0.92 still +0.22 dB over. The margin absorbs that residual, so what
+        // a true-peak meter reads stays at or under -1 dBFS, which is the guarantee
+        // the ceiling claims.
+        static constexpr float kSafetyMargin = 0.88f;
         static constexpr float targetLinear = ceilingLinear * kSafetyMargin;
 
         // 4x oversampling reconstruction filter: odd tap count so the centre tap lands on
@@ -66,11 +72,20 @@ namespace ovtdsp
         // has to see what a true-peak meter sees, which is what this tap count buys.
         static constexpr int kOversamplingFactor = 4;
         static constexpr int kFilterTaps = 65;
-        static constexpr int kLatencySamples = (kFilterTaps - 1) / 2 / kOversamplingFactor; // 8
+        static constexpr int kFilterLatencySamples = (kFilterTaps - 1) / 2 / kOversamplingFactor; // 8
 
-        // Ring covering every sample the filter touches: phase groups read lags 0..16 behind the
-        // newest input, so 17 samples, rounded to a power of two.
-        static constexpr int kHistoryMask = 31;   // ring of 32
+        // Gain lookahead window: the applied gain for an emitted sample already
+        // reacts to detector peaks up to this many samples in its future, so the
+        // attack smoothing (tau = 4 samples, see process()) has settled long
+        // before the crest it belongs to is emitted.
+        static constexpr int kGainLookaheadSamples = 64;
+
+        static constexpr int kLatencySamples = kFilterLatencySamples + kGainLookaheadSamples; // 8 + 64 = 72
+
+        // Ring covering every sample the filter touches: emission taps read lags
+        // 64..80 behind the newest input (detector taps 0..16), so 81 samples,
+        // rounded to a power of two. The gain peak ring uses the same size.
+        static constexpr int kHistoryMask = 127;   // ring of 128
 
         // Channel count cap for the stack array in process(); the plugin uses stereo.
         static constexpr int kMaxChannels = 8;
@@ -80,10 +95,13 @@ namespace ovtdsp
             this->sampleRate = sampleRate;
             prepared = true;
 
-            // One-pole release time constant (120 ms). The attack is instantaneous: the gain
-            // closes on the crest the detector reports, so no attack coefficient is applied.
+            // One-pole release time constant (120 ms) for the smoothed gain's
+            // upward moves. The downward (attack) smoothing is sample-based
+            // (tau = 4 samples, kAttackCoeff): the gain lookahead window gives
+            // it ~64 samples of warning, so it has converged before the crest.
             const double tauRelease = 0.120;
             releaseCoeff = static_cast<float> (1.0 - std::exp (-1.0 / (tauRelease * sampleRate)));
+            attackCoeff = static_cast<float> (1.0 - std::exp (-1.0 / 4.0));
 
             buildPhaseTaps();
         }
@@ -91,10 +109,14 @@ namespace ovtdsp
         void reset()
         {
             env = 0.0f;
+            smoothedGain = 1.0f;
+            sampleCounter = 0;
             writePos = 0;
             for (int c = 0; c < 8; ++c)
                 for (int i = 0; i <= kHistoryMask; ++i)
                     ring[c][i] = 0.0f;
+            for (int i = 0; i <= kHistoryMask; ++i)
+                peakRing[i] = 0.0f;
         }
 
         /** Output trim in dB, clamped to the parameter range. */
@@ -114,13 +136,14 @@ namespace ovtdsp
         int getLatencySamples() const { return kLatencySamples; }
 
         /**
-         * The gain this stage is applying right now, in linear: the trim, times the
-         * limiter's attenuation when the envelope sits above the closing target. Exactly
-         * the expression `process` uses per sample, so a reader can trust it.
+         * The gain this stage is applying right now, in linear: the trim times
+         * the smoothed limiter gain `process` uses per sample, so a reader can
+         * trust it (during an attack transient this reads the smoothed value
+         * on its way to the closing target, not the target itself).
          */
         float currentGain() const
         {
-            return (limiterOn && env > targetLinear) ? trimLinear * (targetLinear / env) : trimLinear;
+            return limiterOn ? trimLinear * (float) smoothedGain : trimLinear;
         }
 
         /**
@@ -173,13 +196,13 @@ namespace ovtdsp
                 for (int c = 0; c < channels; ++c)
                     ring[c][slot] = data[c][i];
 
-                // True peak of the reconstructed signal around the crest that is now complete:
-                // phase 0 is the emitted sample on the grid, phases 1..3 are the inter-sample
-                // points between it and the next sample -- what a DAC actually outputs. Every
-                // channel contributes, because the channels are linked. Phase 0 doubles as the
-                // value to emit, so it is kept per channel.
+                // Detector: true peak of the reconstruction around the sample
+                // that completes now (filter centre, kFilterLatencySamples
+                // behind the newest input). Every channel contributes, because
+                // the channels are linked. The peak is stored by its emission
+                // time; the gain stage below reads a lookahead window of
+                // these stored peaks.
                 float peak = 0.0f;
-                float emitted [kMaxChannels];
                 for (int c = 0; c < channels; ++c)
                 {
                     for (int p = 0; p < kOversamplingFactor; ++p)
@@ -187,36 +210,74 @@ namespace ovtdsp
                         float y = 0.0f;
                         for (const Tap& t : phaseTaps[p])
                             y += t.coeff * ringAt (c, slot, t.lag);
-                        if (p == 0)
-                            emitted[c] = y;
                         peak = juce::jmax (peak, std::abs (y));
                     }
                 }
 
                 const float scaled = peak * trimLinear;
+                const long long detTime = sampleCounter - kFilterLatencySamples;
+                peakRing[detTime & kHistoryMask] = scaled;
 
-                // Envelope: instantaneous attack on the detected crest, one-pole release toward
-                // the current peak (env moves DOWN toward `scaled`, never away from it).
+                // Envelope follower (meter reporting): instantaneous attack on
+                // the detected crest, one-pole release toward the current peak.
                 if (scaled > env)
                     env = scaled;
                 else
                     env += releaseCoeff * (scaled - env);
 
-                float gain = trimLinear;
-                if (limiterOn && env > targetLinear)
-                    gain *= targetLinear / env;
+                // Gain stage: the target for the sample emitted NOW is the
+                // minimum over the lookahead window of stored detector peaks
+                // (the crest is already known 64 samples before it sounds),
+                // smoothed with a short attack so the gain curve is continuous
+                // - an instantaneous attack steps the gain on the crest sample
+                // itself, which is the click this redesign removes.
+                const long long emitTime = sampleCounter - kLatencySamples;
+                float windowPeak = 0.0f;
+                if (limiterOn)
+                {
+                    for (int k = 0; k <= kGainLookaheadSamples; ++k)
+                        windowPeak = juce::jmax (windowPeak, peakRing[(emitTime + k) & kHistoryMask]);
+                }
 
-                // Emit the reconstructed sample at the grid point (phase 0), then bound it with
-                // the soft clip. The stage is a delay of kLatencySamples, declared to the host.
+                // The envelope follower's target alongside the window's: at low
+                // frequencies the window alone empties between cycles (64 samples
+                // << a 50 Hz period) and the gain would pump back up between
+                // crests; env holds the closing target across cycles instead.
+                const float windowTargetGain = (! limiterOn || windowPeak <= targetLinear)
+                    ? 1.0f
+                    : juce::jlimit (0.0f, 1.0f, targetLinear / windowPeak);
+                const float envTargetGain = (! limiterOn || env <= targetLinear)
+                    ? 1.0f
+                    : juce::jlimit (0.0f, 1.0f, targetLinear / env);
+                const float targetGain = juce::jmin (windowTargetGain, envTargetGain);
+
+                if (! limiterOn)
+                    smoothedGain = 1.0f;
+                else if (targetGain < smoothedGain)
+                    smoothedGain += attackCoeff * (targetGain - smoothedGain);
+                else
+                    smoothedGain += releaseCoeff * (targetGain - smoothedGain);
+
+                const float gain = trimLinear * smoothedGain;
+
+                // Emit the reconstructed sample for emitTime (emission taps are
+                // the phase-0 group shifted by the gain lookahead), then bound
+                // it with the soft clip. The stage delay is kLatencySamples,
+                // declared to the host.
                 for (int c = 0; c < channels; ++c)
                 {
-                    float y = emitted[c] * gain;
+                    float y = 0.0f;
+                    for (const Tap& t : emissionTaps)
+                        y += t.coeff * ringAt (c, slot, t.lag);
+
+                    y *= gain;
                     if (limiterOn)
                         y = softClip (y);
                     data[c][i] = y;
                 }
 
                 writePos = (writePos + 1) & kHistoryMask;
+                ++sampleCounter;
             }
         }
 
@@ -252,6 +313,15 @@ namespace ovtdsp
                 const int p = k % kOversamplingFactor;
                 phaseTaps[p].push_back ({ h, (k - p) / kOversamplingFactor });
             }
+
+            // Emission taps: the phase-0 group shifted by the gain lookahead,
+            // so the emitted sample is the reconstruction centred
+            // kLatencySamples behind the newest input.
+            for (auto tap : phaseTaps[0])
+            {
+                tap.lag += kGainLookaheadSamples;
+                emissionTaps.push_back (tap);
+            }
         }
 
         /**
@@ -279,9 +349,14 @@ namespace ovtdsp
         float trimLinear = 1.0f;
         float env = 0.0f;
         float releaseCoeff = 0.0f;
+        float attackCoeff = 0.0f;
+        double smoothedGain = 1.0;  // double: a float stalls below 1.0 when the release increments underflow its ulp                 // lookahead-smoothed limiter gain (1 = unity)
+        float peakRing[kHistoryMask + 1] = {};     // detector peaks by emission time
+        long long sampleCounter = 0;               // inputs processed since reset
 
         int writePos = 0;
         float ring[8][kHistoryMask + 1];
-        std::vector<Tap> phaseTaps[kOversamplingFactor];   // built in prepare(), never in process()
+        std::vector<Tap> phaseTaps[kOversamplingFactor];   // detector taps, built in prepare()
+        std::vector<Tap> emissionTaps;                     // phase-0 group shifted by the gain lookahead
     };
 }
