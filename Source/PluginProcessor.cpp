@@ -3725,7 +3725,17 @@ void OpenVoxTunerAudioProcessor::applyLeadEffects (juce::AudioBuffer<float>& buf
                                           delayDivisionChoice != nullptr ? delayDivisionChoice->getIndex() : 4));
 
             if (delayMixParam != nullptr)
-                d->setMix (delayMixParam->load());
+            {
+                // The shared-room ducking also ducks the delay wet (human
+                // decision: echoes ringing over the sung voice are
+                // disturbing). Depth 0 leaves the mix untouched, exactly as
+                // for the room returns. The ducker key was already fed the
+                // pre-effects lead above, so the echoes themselves cannot
+                // re-trigger it; only the wet output tap is scaled, the
+                // feedback loop keeps circulating.
+                const float duckDepth = (reverbDuckDepthParam != nullptr) ? reverbDuckDepthParam->load() : 0.0f;
+                d->setMix (delayMixParam->load() * reverbDucker.getDuckGain (duckDepth));
+            }
             if (delayFeedbackParam != nullptr)
                 d->setFeedback (delayFeedbackParam->load());
 
