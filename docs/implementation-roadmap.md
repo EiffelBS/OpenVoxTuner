@@ -749,6 +749,10 @@ Validation (UI.30): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; hu
 
 Validation (UI.31): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; human visual pass (Spectral curve smooth and continuous including the low end, discreet grey behind traces). Details in docs/changelog/changelog-2026-12-11.md.
 
+- [x] **UI.32 (Auto-center toggled by the menu only, 2026-12-11)** - human decision: activation/deactivation belongs to the wrench menu alone, never to a gesture. Removed the six internal autoCenter=false sites (mouse wheel, zoom in/out, scroll up/down, reset view); setAutoCenter (menu toggle + ui_auto_center restore at editor creation, parameter default 0 = off) is the only writer now. Zoom keeps auto-center (range changes, recentering follows, as pinch already did), manual scroll is overridden while it is on, and the parameter can no longer diverge from the internal state across editor reopen. Human verdict: correct behaviour.
+
+Validation (UI.32): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; human visual pass (menu enables, zoom/scroll/reset no longer disable). Details in docs/changelog/changelog-2026-12-11.md.
+
 ### 8y. Soft saturation on the master output (drive + warmth, 2026-10-16)
 
 The master bus gets its first effect: a soft clipper with a warm corner, named **Drive** and

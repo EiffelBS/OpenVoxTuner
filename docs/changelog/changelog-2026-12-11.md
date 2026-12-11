@@ -84,3 +84,7 @@ Human verdict in between: fluidity very good, but the Spectral bands read as big
 - Fill/cap: an accent-tinted gradient was tried first and reverted on human verdict - light grey (0x33 -> 0x10 gradient, 0x66 1 px cap) kept deliberately: the spectrum is a bonus layer, the sung/tuned/harmony lines over it carry the information.
 
 Human verdict: perfect - continuous curve end to end, discreet behind the traces. Standalone rebuild 0 errors, tests 234 OK / 0 FAILED.
+
+## Auto-center toggled by the menu only (UI.32)
+
+Human decision after UI.28: auto-center activation must come from the wrench menu only, never from a gesture. Removed the six internal autoCenter=false sites (mouse wheel, zoom in/out buttons, scroll up/down buttons, reset view); setAutoCenter (menu toggle + APVTS restore at editor creation) is now the only writer. Consequences: zoom (wheel/pinch/buttons) changes the range while recentering keeps following the pitch - exactly what pinch already did; manual scroll is overridden while auto-center is on; the ui_auto_center parameter (default 0 = off, AudioParameterInt in PluginParameters.cpp) can no longer diverge from the internal state across editor reopen. Human verdict: correct behaviour. Tests 234 OK / 0 FAILED.

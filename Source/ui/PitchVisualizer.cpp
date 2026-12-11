@@ -1020,7 +1020,9 @@ namespace ui
         if (juce::Time::getMillisecondCounter() - lastMagnifyMs < 120)
             return;
 
-        autoCenter = false;
+        // Auto-center is toggled only from the menu, never by gestures:
+        // zoom keeps it (the range changes, recentering follows), while
+        // scroll is overridden by it for as long as it is on.
         float scrollAmount = wheel.deltaY;
 
         if (e.mods.isCtrlDown() || e.mods.isCommandDown())
@@ -1103,7 +1105,6 @@ namespace ui
 
     void PitchVisualizer::scrollUp()
     {
-        autoCenter = false;
         float currentRangeLog = std::log (fMax / fMin);
         float shiftLog = currentRangeLog * 0.15f;
         targetFMin = std::exp (std::log (fMin) + shiftLog);
@@ -1114,7 +1115,6 @@ namespace ui
 
     void PitchVisualizer::scrollDown()
     {
-        autoCenter = false;
         float currentRangeLog = std::log (fMax / fMin);
         float shiftLog = currentRangeLog * 0.15f;
         targetFMin = std::exp (std::log (fMin) - shiftLog);
@@ -1125,7 +1125,6 @@ namespace ui
 
     void PitchVisualizer::zoomIn()
     {
-        autoCenter = false;
         float centerPitch = std::exp (std::log (fMin) + (std::log (fMax) - std::log (fMin)) * 0.5f);
         float currentRangeCents = 1200.0f * std::log2 (fMax / fMin);
         float newRangeCents = currentRangeCents * 0.7f;
@@ -1139,7 +1138,6 @@ namespace ui
 
     void PitchVisualizer::zoomOut()
     {
-        autoCenter = false;
         float centerPitch = std::exp (std::log (fMin) + (std::log (fMax) - std::log (fMin)) * 0.5f);
         float currentRangeCents = 1200.0f * std::log2 (fMax / fMin);
         float newRangeCents = currentRangeCents * 1.4f;
@@ -1155,7 +1153,6 @@ namespace ui
 
     void PitchVisualizer::resetView()
     {
-        autoCenter = false;
         targetFMin = kDefaultFMin;
         targetFMax = kDefaultFMax;
         animating = true;
