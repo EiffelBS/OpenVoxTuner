@@ -1063,6 +1063,7 @@ void OpenVoxTunerAudioProcessorEditor::createMenuButton()
 
             // Keyboard Shortcuts
             interfaceMenu.addItem (ovt::tr(ovt::Keys::kMenuKeyboardShortcuts), [this] { toggleHelpOverlay();    });
+            interfaceMenu.addItem (ovt::tr(ovt::Keys::kMenuGuidedTour), [this] { startGuidedTour(); });
 
             menu.addSubMenu (ovt::tr(ovt::Keys::kMenuInterface), interfaceMenu);
         }
@@ -2970,6 +2971,19 @@ void OpenVoxTunerAudioProcessorEditor::timerCallback()
     if (processorRef.isEditorShuttingDown())
         return;
 
+    // First-launch guided tour (#136): fire on the first tick, whatever the
+    // transport state. No playback gate: an autotune plugin's transport is
+    // playing essentially whenever the editor is open, and the tour is
+    // non-blocking by contract (spotlight hole passes clicks, Skip is
+    // always available), so waiting for a stopped transport would mean
+    // never showing it - the check is simply: not seen yet.
+    if (! tourTriggerChecked)
+    {
+        tourTriggerChecked = true;
+        if (! processorRef.getTourSeen())
+            startGuidedTour();
+    }
+
     currentCpuUsage = processorRef.getCpuUsage();
 
     // The output meter: three plain numbers read from the processor's atomic snapshot at
@@ -3552,6 +3566,47 @@ void OpenVoxTunerAudioProcessorEditor::toggleHelpOverlay()
     if (helpOverlayVisible)
         helpOverlay.setBounds (getLocalBounds());
     repaint();
+}
+
+std::vector<ebs::GuidedTour::Step> OpenVoxTunerAudioProcessorEditor::buildTourSteps()
+{
+    return {
+        { tabSwitch.get(),       ovt::tr (ovt::Keys::kTourStep1Title), ovt::tr (ovt::Keys::kTourStep1Body) },
+        { &keyBox,               ovt::tr (ovt::Keys::kTourStep2Title), ovt::tr (ovt::Keys::kTourStep2Body) },
+        { &speedSlider,          ovt::tr (ovt::Keys::kTourStep3Title), ovt::tr (ovt::Keys::kTourStep3Body) },
+        { &harmonyEnableButton,  ovt::tr (ovt::Keys::kTourStep4Title), ovt::tr (ovt::Keys::kTourStep4Body) },
+        { curveEditor.get(),     ovt::tr (ovt::Keys::kTourStep5Title), ovt::tr (ovt::Keys::kTourStep5Body) },
+    };
+}
+
+ebs::GuidedTour::Labels OpenVoxTunerAudioProcessorEditor::buildTourLabels()
+{
+    ebs::GuidedTour::Labels labels;
+    labels.back   = ovt::tr (ovt::Keys::kTourBack);
+    labels.next   = ovt::tr (ovt::Keys::kTourNext);
+    labels.finish = ovt::tr (ovt::Keys::kTourFinish);
+    labels.skip   = ovt::tr (ovt::Keys::kTourSkip);
+    return labels;
+}
+
+void OpenVoxTunerAudioProcessorEditor::startGuidedTour()
+{
+    if (guidedTour.getParentComponent() == nullptr)
+    {
+        addChildComponent (&guidedTour);
+        guidedTour.setOnStepChanged ([this] (int index)
+        {
+            // The last step lives on the Curve Editor tab: switch to it
+            // (the same call a click on the pill ends up making). Earlier
+            // steps anchor on the bottom row, visible from either tab.
+            if (index == 4)
+                tabbedComponent.setCurrentTabIndex (1);
+        });
+        guidedTour.setOnFinished ([this] (bool) { processorRef.setTourSeen (true); });
+    }
+
+    guidedTour.setSteps (buildTourSteps(), buildTourLabels());
+    guidedTour.start();
 }
 
 void OpenVoxTunerAudioProcessorEditor::mouseDown (const juce::MouseEvent& event)

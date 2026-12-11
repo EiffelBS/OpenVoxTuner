@@ -100,6 +100,7 @@ void OpenVoxTunerAudioProcessor::getStateInformation (juce::MemoryBlock& destDat
     }
     // Persist UI-only preferences that are not AudioParameters.
     xml->setAttribute ("advancedExpanded", advancedExpandedState ? 1 : 0);
+    xml->setAttribute ("tourSeen", tourSeenState ? 1 : 0);
     xml->setAttribute ("harmonyExpanded", harmonyExpandedState ? 1 : 0);
     xml->setAttribute ("reverbExpanded", reverbExpandedState ? 1 : 0);
     xml->setAttribute ("effectsExpanded", effectsExpandedState ? 1 : 0);
@@ -387,6 +388,7 @@ void OpenVoxTunerAudioProcessor::setStateInformation (const void* data, int size
         }
 
         advancedExpandedState = xmlState->getBoolAttribute ("advancedExpanded", false);
+        tourSeenState = xmlState->getBoolAttribute ("tourSeen", false);
         // Every expansible frame starts FOLDED, including a state file written before the fold existed: a missing
         // attribute is not evidence of an opening the user chose, and the row at minimum width fits folded. The
         // knobs are one chevron click away, so nothing is lost - only the initial width of the bottom band.

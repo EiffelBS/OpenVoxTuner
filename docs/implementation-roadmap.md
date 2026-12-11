@@ -757,6 +757,10 @@ Validation (UI.32): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; hu
 
 Validation (UI.33): Standalone rebuild 0 errors; tests **234 OK / 0 FAILED**; human visual pass (badge reads "Detected: Bass (E2-E4)" etc.). Details in docs/changelog/changelog-2026-12-11.md.
 
+- [x] **UI.34 (#136 first-launch guided tour: ebs::GuidedTour v0.93.11 + OVT wiring, 2026-12-11)** - generic spotlight tour component landed in eiffelbs-ui (dim + interactive hole anchored on live component bounds, caller strings, Back/Next/Finish/Skip, onStepChanged/onFinished; smoke PASS there). OVT side: tourSeen persistence mirroring advancedExpanded (absent = not seen, so existing installs get the tour once), first-tick trigger with deliberately NO playback gate (human decision: an autotune transport is normally playing and the tour is non-blocking; the first callAsync+stopped-transport attempt never fired in standalone), gear Interface menu replay entry, five anchored steps (tab switch, key/scale, Speed/Amount, Harmony + 22 types, Curve Editor tab via auto-switch + MIDI/audio import - both imports exist, the card risk about audio import is outdated), 15 i18n keys in six locales, mid-tour language switch rebuilds step strings. Human verdict: auto-start and menu replay both confirmed.
+
+Validation (UI.34): eiffelbs-ui smoke PASS (9 new GuidedTour checks); OVT Standalone rebuild 0 errors, tests **234 OK / 0 FAILED**; human visual pass (fresh-state auto-start, 5-step navigation, tab switch at last step, click-through hole). Details in docs/changelog/changelog-2026-12-11.md.
+
 ### 8y. Soft saturation on the master output (drive + warmth, 2026-10-16)
 
 The master bus gets its first effect: a soft clipper with a warm corner, named **Drive** and

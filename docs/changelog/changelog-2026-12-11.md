@@ -93,3 +93,15 @@ Human decision after UI.28: auto-center activation must come from the wrench men
 
 - Tessitura badge showed CJK garbage after "Detected:" (e.g. a Bass suggestion). Cause: juce::String::formatted routes through _vsnwprintf on Windows, where %s expects a wchar_t* - the UTF-8 register name (CharPointer) was read as UTF-16LE, producing unrelated CJK codepoints from the raw bytes. It was the only formatted() call in the codebase. Replaced with a direct String::replace of the %s placeholder (all six locales use %s). Human verdict: badge readable again ("Detected: Bass (E2-E4)").
 - ui_auto_center default 0 -> 1: fresh sessions now start with the pitch-following view; the menu remains the only toggle (UI.32) and existing saved states keep their persisted value. Tests 234 OK / 0 FAILED.
+
+## #136 first-launch guided tour (UI.34)
+
+New ebs::GuidedTour in eiffelbs-ui v0.93.11 (generic spotlight overlay: dimmed surface, hole anchored on a caller component that stays interactive, caller-supplied strings, Back/Next/Finish/Skip, onStepChanged for host tab switches; smoke-tested there). OVT wiring:
+
+- tourSeen persistence in the processor state (getTourSeen/setTourSeen + tourSeen XML attribute, mirroring advancedExpanded); absent reads as not-seen, so the tour plays once after this update for existing users too.
+- Trigger: first editor timer tick when tourSeen is absent, with NO playback gate (human decision overriding the card risk note: an autotune plugin transport is normally playing, and the tour is non-blocking - hole clicks pass through, Skip always available). The first attempt with a callAsync + stopped-transport gate never fired in standalone (transport restored playing); the tick check is unconditional.
+- Menu replay: "Guided tour" in the gear Interface submenu, beside Keyboard Shortcuts; finishing or skipping marks tourSeen.
+- Five anchored steps: Live/Curve tab switch, key+scale, Speed/Amount (+ correction character switch mentioned), Harmony power + 22 types, Curve Editor tab (auto-switch) + MIDI/audio file import (both implemented in the editor - the card risk about a non-existent audio import is outdated).
+- i18n: 15 new keys in all six locales; a language switch mid-tour rebuilds the step strings in place.
+
+Human verdict: auto-start confirmed on a fresh state; menu replay confirmed. Tests 234 OK / 0 FAILED.

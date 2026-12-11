@@ -246,6 +246,12 @@ private:
     int tooltipDelayChoice = 1;
     void toggleHelpOverlay();
 
+    // Guided tour (#136): steps are rebuilt from the current language on
+    // every start, so a language switch mid-tour re-states them.
+    void startGuidedTour();
+    std::vector<ebs::GuidedTour::Step> buildTourSteps();
+    ebs::GuidedTour::Labels buildTourLabels();
+
     /// Apply the user's choice (0=Slow/1500ms, 1=Normal/700ms, 2=Fast/200ms)
     /// to the global TooltipWindow so the change is immediate on the next hover.
     void setTooltipDelayChoice (int idx)
@@ -266,6 +272,10 @@ private:
         OpenVoxTunerAudioProcessorEditor& owner;
     };
     HelpOverlayComponent helpOverlay { *this };
+
+    // First-launch guided tour overlay (#136), hidden until started.
+    ebs::GuidedTour guidedTour;
+    bool tourTriggerChecked = false;  // first-launch check done (timerCallback)
 
     // === Constructor sections ===
     // The constructor only calls these, in this order: it builds the whole editor, and the

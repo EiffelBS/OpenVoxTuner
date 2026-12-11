@@ -340,6 +340,13 @@ public:
     bool getAdvancedExpanded() const { return advancedExpandedState; }
     void setAdvancedExpanded (bool expanded) { advancedExpandedState = expanded; }
 
+    // Guided tour (#136): has the first-launch tour already been shown?
+    // Absent from an older state file reads back false, so the tour plays
+    // once on the first editor open after the update, then never again
+    // unless the user replays it from the menu.
+    bool getTourSeen() const { return tourSeenState; }
+    void setTourSeen (bool seen) { tourSeenState = seen; }
+
     // Harmony block fold state (persisted across sessions, same contract as the correction
     // block): folded, the four knob columns are hidden and the block narrows to its left
     // column. It is a UI state, not a parameter, so it never enters the morph state.
@@ -785,6 +792,7 @@ private:
 
     // Correction block "Advanced" expand/collapse state (persisted across sessions).
     bool advancedExpandedState = false;
+    bool tourSeenState = false;  // guided tour already shown (#136)
 
     // Harmony block fold state (persisted across sessions). FOLDED by default: at the minimum host width an open
     // Harmony frame is 300 px of floor, and it sits at the right edge where the row already scrolls. Folding is the
