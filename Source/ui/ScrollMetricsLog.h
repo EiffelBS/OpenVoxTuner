@@ -28,6 +28,12 @@
  #endif
 #endif
 
+#if JUCE_MAC
+ // CGMainDisplayID / CGDisplayCopyDisplayMode below; JUCE does not pull
+ // CoreGraphics into consumer TUs.
+ #include <CoreGraphics/CoreGraphics.h>
+#endif
+
 namespace ovt
 {
     /** Vertical refresh rate of the main display, 0 when unavailable. */
